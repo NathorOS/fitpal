@@ -25,6 +25,7 @@ const ARCHIVOS = [
   './js/ayudantes.js', './js/ui/ayudante.js', './js/ui/festejo.js',
   './js/ui/liquido.js',
   './js/ui/sonido.js',
+  './js/ui/ver-movimiento.js',
   // El personaje y el cuarto que se ven al abrir (el resto de las imágenes se guarda la primera vez que se usa)
   './img/cuarto/cuarto-desastre.webp', './img/cuarto/cuarto-normal.webp', './img/cuarto/cuarto-ordenado.webp',
   './img/cuarto/cuarto-desastre-noche.webp', './img/cuarto/cuarto-ordenado-noche.webp',

@@ -9,6 +9,7 @@ import { pesoActual } from '../objetivo.js';
 import { factorActividad } from '../actividad.js';
 import { rutinasPara, ejercicio, sugerir, ultimasMarcas, guardarSesion, kcalSesion } from '../entrenamiento.js';
 import { aviso } from './registrar.js';
+import { verMovimiento } from './ver-movimiento.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n, d = 1) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: d });
@@ -187,6 +188,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
         fecha: fechaHoy(), hora: `${z(d.getHours())}:${z(d.getMinutes())}`, rutina: rutina.id, nombre: rutina.nombre,
         emoji: rutina.emoji, minutos, kcal, ejercicios: hechos,
       });
+      verMovimiento();
     }
     const proximas = hechos.map(r => ({ r, s: sugerir(r.id, r.objetivo, r) })).filter(x => x.s.subio).slice(0, 4);
     c.innerHTML = `
