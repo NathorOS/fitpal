@@ -25,6 +25,7 @@ const vistas = {
   '/creditos':   () => import('./ui/creditos.js'),
   '/progreso':   () => import('./ui/progreso.js'),
   '/perfil':     () => import('./ui/perfil.js'),
+  '/mas':        () => import('./ui/mas.js'),
   '/datos':      () => import('./ui/datos.js'),
   '/onboarding': () => import('./ui/onboarding.js'),
   '/logro':      () => import('./ui/logro.js'),
@@ -75,8 +76,10 @@ async function navegar() {
     lugar.innerHTML = '<div class="tarjeta"><h2>Algo no salió bien</h2><p class="suave">Probá recargar la app. Tus datos están guardados en el teléfono.</p></div>';
   }
   if (mio !== turno) return;
+  // Retos y Perfil viven dentro de "Más": se marca ese botón.
+  const activa = ['/retos', '/perfil'].includes(ruta) ? '/mas' : ruta;
   tabs.querySelectorAll('.nav a').forEach(a => {
-    if (a.getAttribute('href') === '#' + ruta) a.setAttribute('aria-current', 'page');
+    if (a.getAttribute('href') === '#' + activa) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
   window.scrollTo(0, 0);

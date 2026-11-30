@@ -218,3 +218,70 @@ a.arc__btn--oro { color: var(--arc-sobre-oro) !important; }
 .ideas li img { flex: none; width: 32px; height: 32px; object-fit: contain; }
 .reto__icono img { width: 36px; height: 36px; object-fit: contain; }
 .coach__lista img { vertical-align: middle; object-fit: contain; }
+
+/* ---------- Déficit del día (dentro de la tarjeta de calorías) ---------- */
+.deficit { margin-top: var(--s-3); padding: var(--s-3); border: var(--trazo); border-radius: 16px; background: #F4FBF7; }
+.deficit__cifras { display: flex; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; font: 700 var(--fs-xs)/1.3 var(--font-sans); color: var(--text-muted); }
+.deficit__cifras b { color: var(--text); font-size: var(--fs-sm); }
+.deficit__barra { position: relative; height: 18px; margin: 8px 0 2px; border-radius: var(--r-pill); background: var(--surface-2); border: 2px solid var(--linea); overflow: hidden; }
+.deficit__zona { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(-45deg, #8BE3B5 0 6px, #C8F2DB 6px 12px); }
+.deficit__comido { position: absolute; left: 0; top: 0; bottom: 0; background: var(--naranja); border-radius: 0 var(--r-pill) var(--r-pill) 0; transform-origin: left; animation: barra-llena .9s .2s var(--ease) both; }
+.deficit__comido--encima { background: #E2475A; }
+.deficit__marca { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px; background: var(--linea); }
+.deficit__ref { position: relative; height: 16px; font: 700 11px/16px var(--font-sans); color: var(--text-muted); }
+.deficit__ref span { position: absolute; left: 0; white-space: nowrap; }
+.deficit__ref span + span { transform: translateX(-50%); }
+.deficit__estado { margin: 6px 0 0; font: 700 var(--fs-sm)/1.35 var(--font-sans); }
+.deficit--en-meta .deficit__estado, .deficit--cumplido .deficit__estado { color: var(--accent-text); }
+
+/* ---------- Camino a tu meta ---------- */
+.camino .metrica__titulo .i { width: 1.4em; height: 1.4em; color: var(--accent-text); }
+.camino__pista { position: relative; height: 22px; margin: var(--s-4) 14px 4px; border-radius: var(--r-pill); background: var(--surface-2); border: var(--trazo); }
+.camino__hecho { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--r-pill); background: linear-gradient(90deg, #8BE3B5, var(--accent)); transform-origin: left; animation: barra-llena 1.1s .2s var(--ease) both; }
+.camino__yo { position: absolute; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--amarillo); border: var(--trazo); box-shadow: var(--sh-dura-chica); }
+.camino__bandera { position: absolute; right: -14px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #FFFFFF; border: var(--trazo); color: var(--linea); }
+.camino__bandera .i { width: 18px; height: 18px; }
+.camino__kilos { display: flex; justify-content: space-between; gap: var(--s-2); font: 700 var(--fs-xs)/1.3 var(--font-sans); color: var(--text-muted); }
+.camino__kilos b { color: var(--text); }
+.camino__fecha { margin: var(--s-3) 0 0; font: 600 var(--fs-base)/1.35 var(--font-sans); }
+.camino__fecha b { font-family: var(--font-display); font-size: 1.15em; }
+.camino__fecha small { color: var(--text-muted); font-weight: 700; }
+.camino__fuente { margin: 2px 0 0; font: 700 var(--fs-xs)/1.3 var(--font-sans); color: var(--text-muted); }
+.camino__cambio { display: inline-block; margin: var(--s-2) 0 0; padding: 3px 10px; border-radius: var(--r-pill); border: 2px solid var(--linea); font: 800 var(--fs-xs)/1.3 var(--font-sans); }
+.camino__cambio--antes { background: #C8F2DB; }
+.camino__cambio--despues { background: #FFF6D9; }
+.camino__ojo { margin: var(--s-2) 0 0; padding: var(--s-2) var(--s-3); border-radius: 12px; background: #FFF6D9; border: 2px solid var(--linea); font: 700 var(--fs-xs)/1.35 var(--font-sans); }
+.camino__datos { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--s-2); }
+.camino__datos li { display: grid; gap: 1px; padding: var(--s-2) var(--s-3); border-radius: 14px; background: var(--surface); border: 2px solid var(--border); }
+.camino__datos span, .camino__datos small { font: 700 11px/1.3 var(--font-sans); color: var(--text-muted); }
+.camino__datos b { font: 700 var(--fs-base)/1.2 var(--font-display); }
+.camino__que { margin-top: var(--s-3); }
+.camino__que summary { cursor: pointer; font-weight: 800; color: var(--accent-text); min-height: var(--tap-min); display: flex; align-items: center; }
+.camino__que p { margin: 0; font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--text-muted); }
+
+/* Gráfico de déficit por día */
+.grafico--deficit .grilla--cero { stroke: var(--linea); stroke-width: 1.5; }
+.grafico--deficit .barra { fill: var(--accent); }
+.grafico--deficit .barra--encima { fill: #E2475A; }
+
+/* ---------- Barra de abajo y pantalla "Más" ---------- */
+.nav svg.nav__ico--mas { width: 30px; height: 30px; }
+.nav__ico--mas rect { stroke: var(--linea); stroke-width: 2; }
+.mas__grupo { margin: var(--s-2) var(--s-2) var(--s-2); font: 800 var(--fs-xs)/1.3 var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+.mas__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.mas__item { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); min-height: 64px; text-decoration: none; color: var(--text); background: #FFFFFF;
+  border: var(--trazo); border-radius: 18px; box-shadow: var(--sh-dura-chica); transition: transform 120ms var(--spring); }
+.mas__item:active { transform: translateY(3px); box-shadow: none; }
+.mas__item:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.mas__ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
+.mas__ico img { width: 40px; height: 40px; object-fit: contain; }
+.mas__svg { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; border: var(--trazo); color: var(--linea); }
+.mas__svg .i { width: 22px; height: 22px; }
+.mas__svg--rojo { background: #FF9AA2; } .mas__svg--violeta { background: #C5BCFF; } .mas__svg--verde { background: #8BE3B5; } .mas__svg--amarillo { background: #FFE08A; }
+.mas__txt { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.mas__txt b { font: 700 var(--fs-base)/1.2 var(--font-display); }
+.mas__txt small { font: 700 var(--fs-xs)/1.3 var(--font-sans); color: var(--text-muted); }
+.mas__flecha { color: var(--text-muted); }
+@media (prefers-reduced-motion: reduce) {
+  .deficit__comido, .camino__hecho, .mas__item { animation: none !important; transition: none !important; }
+}

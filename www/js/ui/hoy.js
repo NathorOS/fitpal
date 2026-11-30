@@ -29,6 +29,8 @@ import { consejoGuardado, consejoDelDia } from '../entrenador.js';
 import { ayudanteHTML } from './ayudante.js';
 import { tocaRespaldo, compartirRespaldo, posponerRespaldo } from '../respaldo.js';
 import { situacionEntrenador, situacionChef } from '../ayudantes.js';
+import { balanceDia, estadoDia, diaCompleto, caminoAMeta } from '../deficit.js';
+import { deficitHTML, caminoHTML } from './camino.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n, d = 0) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: d });
@@ -51,6 +53,10 @@ export async function montar(c, params = new URLSearchParams()) {
   const quedan = objetivo - total.kcal;
   const [curso, metaAyuno, todasComidas] = await Promise.all([ayunoEnCurso(), metaAyunoPreferida(), todos('registro')]);
   const laRacha = racha([...new Set(todasComidas.map(x => x.fecha))]);
+  // Déficit: lo que gastás hoy menos lo que comés (solo si el objetivo es bajar)
+  const bal = meta?.tdee && meta.tdee > metaBase ? balanceDia({ tdee: meta.tdee, metaKcal: metaBase, comido: total.kcal, extra: extra.suma }) : null;
+  const estDef = bal ? estadoDia(bal, { terminado: !esHoy, completo: diaCompleto(comidas.length, total.kcal, metaBase) }) : null;
+  const camino = esHoy ? await caminoAMeta(hoyStr).catch(() => null) : null;
   const ajuste = esHoy ? await revisarMeta() : { listo: false };
   const ideas = esHoy && objetivo ? sugerencias({
     quedan: Math.round(objetivo - total.kcal), protFalta: meta ? Math.round(meta.prot - total.prot) : 0,
@@ -216,6 +222,7 @@ export async function montar(c, params = new URLSearchParams()) {
           <a class="btn btn--acento btn--chico" href="${sumarHref}">+ Comida</a>
         </div>
         ${extra.suma ? `<p class="hoy__extra"><img class="ico ico--chico" src="img/iconos/actividad.webp" alt=""> +${num(extra.suma)} kcal por moverte</p>` : ''}
+        ${bal ? deficitHTML(bal, estDef) : ''}
         ${meta ? `<div class="macros">
           ${macro('Carbos', total.carb, meta.carb, '--macro-carb')}
           ${macro('Grasas', total.grasa, meta.grasa, '--macro-grasa')}
@@ -223,6 +230,8 @@ export async function montar(c, params = new URLSearchParams()) {
         </div>` : ''}
         ${quedan < 0 ? '<p class="hoy__nota">Un día por encima no cambia nada: cuenta el promedio de la semana.</p>' : ''}
       </section>
+
+      ${caminoHTML(camino)}
 
       <section class="tarjeta trio" aria-label="Agua, actividad y ayuno">
         <div class="trio__tabs" role="tablist" aria-label="Agua, actividad y ayuno">

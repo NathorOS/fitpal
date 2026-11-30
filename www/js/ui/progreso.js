@@ -5,6 +5,8 @@ import {
   ultimosDias, sumarPorDia, promedioDiasConDato, racha, seriePeso, escala, limites,
 } from '../estadisticas.js';
 import { sumar } from '../registro.js';
+import { balancesDeDias, caminoAMeta } from '../deficit.js';
+import { caminoHTML } from './camino.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n, d = 0) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: d });
@@ -56,6 +58,13 @@ export async function montar(c, params = new URLSearchParams()) {
   const promMacro = k => (diasM.length ? diasM.reduce((a, d) => a + porDiaMacros[d][k], 0) / diasM.length : 0);
 
   const peso = seriePeso(pesos, desde);
+  // Déficit de cada día terminado (hoy todavía puede sumar comidas)
+  const [balances, camino] = await Promise.all([
+    perfil?.objetivo === 'bajar' && n > 1 ? balancesDeDias(desde, dias.at(-2), { perfil, kg: kgActual }) : [],
+    caminoAMeta(dias.at(-1)).catch(() => null),
+  ]);
+  const completos = balances.filter(b => b.completo);
+  const acumulado = completos.reduce((a, b) => a + b.real, 0);
 
   c.innerHTML = `
     <div class="pila prog">
@@ -75,6 +84,8 @@ export async function montar(c, params = new URLSearchParams()) {
         <div class="ficha"><span class="ficha__num"><img class="ico" src="img/iconos/calorias.webp" alt=""> ${laRacha}</span><span class="ficha__txt">${laRacha === 1 ? 'día seguido' : 'días seguidos'} anotando</span></div>
         <div class="ficha"><span class="ficha__num">${diasAnotados}/${n}</span><span class="ficha__txt">días con comidas anotadas</span></div>
       </div>
+
+      ${caminoHTML(camino, { enlace: false })}
 
       <section class="tarjeta" aria-labelledby="g-peso">
         <div class="metrica__fila">
@@ -98,6 +109,15 @@ export async function montar(c, params = new URLSearchParams()) {
         ${diasAnotados ? graficoKcal(dias, kcalDia, metaHoy?.kcal_objetivo, n) + '<p class="grafico__detalle" aria-live="polite">Tocá una barra para ver el detalle.</p>' : ''}
         ${diasAnotados && prom.promedio != null && metaHoy ? `<p class="prog__nota">${mensajeKcal(prom.promedio, metaHoy.kcal_objetivo)}</p>` : ''}
       </section>
+
+      ${perfil?.objetivo === 'bajar' ? `<section class="tarjeta" aria-labelledby="g-deficit">
+        <h2 class="metrica__titulo" id="g-deficit">Déficit por día</h2>
+        <p class="prog__dato">${completos.length
+          ? `${acumulado >= 0 ? 'Déficit' : 'Exceso'} juntado: <b>${num(Math.abs(acumulado))} kcal</b> ≈ ${num(Math.abs(acumulado) / 7700, 2)} kg en ${completos.length} ${completos.length === 1 ? 'día' : 'días'} completos`
+          : 'Todavía no hay días completos en este período (sin contar hoy).'}</p>
+        ${completos.length ? graficoDeficit(dias.slice(0, -1), balances, n) + '<p class="grafico__detalle" aria-live="polite">Tocá una barra para ver el detalle.</p>' : ''}
+        <p class="prog__nota">Arriba de la línea: gastaste más de lo que comiste. Los días anotados a medias no cuentan, porque harían creer que comiste menos.</p>
+      </section>` : ''}
 
       <section class="tarjeta" aria-labelledby="g-macros">
         <h2 class="metrica__titulo" id="g-macros">Macros (promedio por día)</h2>
@@ -211,6 +231,39 @@ function graficoKcal(dias, kcalDia, meta, n) {
     }).join('')}
     ${meta ? `<line class="meta" x1="${M.l}" x2="${W - M.r}" y1="${y(meta)}" y2="${y(meta)}"/>
       <text class="eje eje--fondo" x="${W - M.r}" y="${y(meta) - 5}" text-anchor="end">Meta ${num(meta)}</text>` : ''}
+  </svg>`;
+}
+
+function graficoDeficit(dias, balances, n) {
+  const por = Object.fromEntries(balances.map(b => [b.fecha, b]));
+  const vals = balances.filter(b => b.completo).map(b => b.real);
+  const plan = balances.at(-1)?.planeado ?? 0;
+  const tope = Math.max(250, ...vals.map(Math.abs), plan);
+  const [, y1] = limites([0, tope], 250);
+  const y = escala([-y1, y1], [H - M.b, M.t]);
+  const banda = (W - M.l - M.r) / dias.length;
+  const ancho = Math.max(2, Math.min(24, banda - 2));
+  const etiqueta = (d, i) => (n === 7 ? diaSemana(d)
+    : (i === 0 || i === dias.length - 1 || i === Math.floor(dias.length / 2)) ? diaCorto(d) : '');
+  return `<svg class="grafico grafico--deficit" viewBox="0 0 ${W} ${H}" role="img" aria-label="Déficit de cada día del período">
+    ${[-y1, 0, y1].map(t => `<line class="grilla${t === 0 ? ' grilla--cero' : ''}" x1="${M.l}" x2="${W - M.r}" y1="${y(t)}" y2="${y(t)}"/>
+      <text class="eje" x="${M.l - 6}" y="${y(t) + 4}" text-anchor="end">${t > 0 ? '+' : ''}${num(t)}</text>`).join('')}
+    ${dias.map((d, i) => {
+      const b = por[d];
+      const v = b?.completo ? b.real : null;
+      const cx = M.l + banda * i + banda / 2;
+      const top = v == null ? y(0) : Math.min(y(0), y(v)), alto = v == null ? 0 : Math.abs(y(v) - y(0));
+      const lbl = etiqueta(d, i);
+      const det = !b ? 'sin meta' : v == null ? (b.comido ? 'anotado a medias, no cuenta' : 'sin anotar')
+        : v >= 0 ? `déficit de ${num(v)} kcal (gastaste ${num(b.gasto)}, comiste ${num(b.comido)})` : `${num(-v)} kcal por encima (gastaste ${num(b.gasto)}, comiste ${num(b.comido)})`;
+      return `<g tabindex="0" data-detalle="${esc(diaLargo(d))}: ${esc(det)}">
+        <rect class="golpe" x="${M.l + banda * i}" y="${M.t}" width="${banda}" height="${H - M.t - M.b}"/>
+        ${alto ? `<rect class="barra${v < 0 ? ' barra--encima' : ''}" x="${cx - ancho / 2}" y="${top}" width="${ancho}" height="${alto}" rx="${Math.min(3, ancho / 2)}"/>` : ''}
+        ${lbl ? `<text class="eje" x="${cx}" y="${H - 8}" text-anchor="middle">${esc(lbl)}</text>` : ''}
+      </g>`;
+    }).join('')}
+    ${plan > 0 ? `<line class="meta" x1="${M.l}" x2="${W - M.r}" y1="${y(plan)}" y2="${y(plan)}"/>
+      <text class="eje eje--fondo" x="${W - M.r}" y="${y(plan) - 5}" text-anchor="end">Plan ${num(plan)}</text>` : ''}
   </svg>`;
 }
 
