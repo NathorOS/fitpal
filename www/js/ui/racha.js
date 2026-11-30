@@ -3,7 +3,8 @@
 import { todos, obtener } from '../db.js';
 import { confeti } from './festejo.js';
 import { pjHTML } from './pj.js';
-import { racha } from '../estadisticas.js';
+import { rachaConComodines, COMODIN_CADA, COMODINES_MAX } from '../estadisticas.js';
+import { ico } from './iconos.js';
 import { semanaDe } from '../retos.js';
 import { hoy as fechaHoy } from '../db.js';
 
@@ -23,7 +24,8 @@ export async function montar(c) {
   const perfil = await obtener('perfil', 'main');
   const comidas = await todos('registro');
   const fechas = [...new Set(comidas.map(x => x.fecha))];
-  const n = racha(fechas);
+  const { racha: n, comodines, salvados } = rachaConComodines(fechas);
+  const salvado = new Set(salvados);
   const set = new Set(fechas);
   const hoy = fechaHoy();
   const semana = semanaDe(new Date());
@@ -35,10 +37,15 @@ export async function montar(c) {
       <h1 tabindex="-1">${n === 1 ? 'día de racha' : 'días de racha'}<span class="visualmente-oculto">: ${n}</span></h1>
       <p class="racha__frase">${esc(fraseRacha(n))}</p>
       <ol class="semana" aria-label="Esta semana">
-        ${semana.map((f, i) => `<li class="${set.has(f) ? 'hecho' : ''}${f === hoy ? ' hoy' : ''}" aria-label="${LETRAS[i]}: ${set.has(f) ? 'anotado' : 'sin anotar'}">
-          <span class="semana__letra">${LETRAS[i]}</span><span class="semana__marca" aria-hidden="true">${set.has(f) ? '✓' : ''}</span></li>`).join('')}
+        ${semana.map((f, i) => `<li class="${set.has(f) ? 'hecho' : salvado.has(f) ? 'salvado' : ''}${f === hoy ? ' hoy' : ''}" aria-label="${LETRAS[i]}: ${set.has(f) ? 'anotado' : salvado.has(f) ? 'salvado con un comodín' : 'sin anotar'}">
+          <span class="semana__letra">${LETRAS[i]}</span><span class="semana__marca" aria-hidden="true">${set.has(f) ? '✓' : salvado.has(f) ? ico('escudo') : ''}</span></li>`).join('')}
       </ol>
-      <p class="ayuda" style="text-align:center">Si un día no anotás, ${esc(perfil?.gato?.nombre || 'tu personaje')} se tira en el sillón y la racha vuelve a empezar.</p>
+      <div class="comodines" aria-label="Comodines: ${comodines} de ${COMODINES_MAX}">
+        ${Array.from({ length: COMODINES_MAX }, (_, i) => `<span class="comodines__uno${i < comodines ? ' si' : ''}" aria-hidden="true">${ico('escudo')}</span>`).join('')}
+        <p><b>${comodines ? `${comodines} ${comodines === 1 ? 'comodín' : 'comodines'}` : 'Sin comodines todavía'}</b>
+          <small>Cada ${COMODIN_CADA} días seguidos ganás uno (hasta ${COMODINES_MAX}). Si un día no anotás, se usa solo y la racha sigue.</small></p>
+      </div>
+      <p class="ayuda" style="text-align:center">Si un día no anotás y no tenés comodín, ${esc(perfil?.gato?.nombre || 'tu personaje')} se tira en el sillón y la racha vuelve a empezar.</p>
       <a class="btn" href="#/hoy">Seguir</a>
     </section>`;
   c.querySelector('h1').focus({ preventScroll: true });

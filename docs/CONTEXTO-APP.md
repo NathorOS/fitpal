@@ -187,6 +187,21 @@ Si el ritmo supera el 1 % del peso por semana, avisa que comas la meta completa.
 `localStorage` (`nathorfit-estimaciones`) para decir si se adelantó o se atrasó desde la semana pasada. Se ve en Hoy
 (barra en la tarjeta de calorías y tarjeta "Camino a tu meta") y en Progreso ("Déficit por día").
 
+**Motivación** (`motivacion.js`, pruebas en `tests/motivacion.test.js`):
+- **Cerrar el día** (`#/cierre`, `ui/cierre.js`): 4 chequeos (comidas anotadas, ±10 % de la meta, agua, 20 min o la
+  meta de pasos) dan sello de oro, plata o bronce en config `cierre-<fecha>`. Comer muy poco no cuenta como meta.
+  Hoy muestra la tarjeta desde las 19 h y "¿Cerramos ayer?" hasta las 14 h.
+- **Comodín de racha** (`rachaConComodines` en `estadisticas.js`): 1 cada 7 días seguidos (máx. 2); se gasta solo
+  en un día sin anotar y la racha sigue. `racha()` ya lo usa, así que retos, logros y entrenador lo respetan.
+- **Kilos**: logros `kilo-N` (cada kilo que no tiene insignia) y `pct-5..25` con medalla dibujada; `equivalencia(kg)`
+  los traduce a yerba, gaseosas, sandías, packs de agua o bolsas de cemento.
+- **Medidas y fotos** (`#/medidas`): medidas en config `medidas`; fotos achicadas a 900 px en `foto_progreso_<fecha>`.
+- **Mi porqué** (`#/porque`): config `porque` y `foto_porque`; aparece en Hoy si volvés tras 2 días, si ayer comiste
+  más de lo que gastaste o si hoy pasaste la meta (se cierra por el día).
+- **Antojo** (`#/antojo`): 10 minutos (sessionStorage), +250 ml de agua e ideas de `sugerencias.js` que entran.
+- **Duelo semanal**: tu semana hasta hoy contra los mismos días de la anterior (Hoy y Mi semana).
+- Las claves `foto_*` son privadas como la clave de la IA: no salen en la copia y se conservan al restaurar (`esPrivada` en `db.js`).
+
 **Compartir** (`compartir.js`, `ui/compartir.js`, `#/compartir`): imagen 1080×1350 con kilómetros, tiempo,
 cuadras y el recorrido sobre las calles (baldosas de OpenStreetMap con crédito). Por defecto no dibuja nada a
 menos de 200 m de cada salida y llegada; se puede destildar. Se comparte con el teléfono o se descarga.

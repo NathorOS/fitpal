@@ -2,6 +2,7 @@
 // (cuánto falta y cuándo llegás). Las usan Hoy y Progreso.
 import { FUENTES, textoPlazo } from '../deficit.js';
 import { ico } from './iconos.js';
+import { equivalencia } from '../motivacion.js';
 
 const num = (n, d = 0) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: d });
 const mesAnio = f => new Date(f + 'T12:00').toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
@@ -57,7 +58,7 @@ export function caminoHTML(c, { enlace = true } = {}) {
     ${fecha}${cambio}
     ${c.rapido ? '<p class="camino__ojo">Vas más rápido que el 1 % de tu peso por semana. Comé tu meta completa: así se va grasa y no músculo.</p>' : ''}
     <ul class="camino__datos">
-      <li><span>Te faltan</span><b>${c.llegaste ? 0 : num(c.faltan, 1)} kg</b>${c.bajado ? `<small>ya bajaste ${num(c.bajado, 1)} kg</small>` : ''}</li>
+      <li><span>Te faltan</span><b>${c.llegaste ? 0 : num(c.faltan, 1)} kg</b>${c.bajado ? `<small>ya bajaste ${num(c.bajado, 1)} kg${equivalencia(c.bajado) ? `: como ${equivalencia(c.bajado)}` : ''}</small>` : ''}</li>
       <li><span>Déficit de tu plan</span><b>${num(c.deficitPlan)} kcal/día</b><small>≈ ${num(c.ritmoPlan, 2)} kg por semana</small></li>
       ${real}
     </ul>
@@ -68,4 +69,10 @@ export function caminoHTML(c, { enlace = true } = {}) {
       La fecha se recalcula sola con lo que anotás y con tus pesadas.</p>
     </details>
   </section>`;
+}
+
+/** Medalla dibujada para los festejos de kilos y porcentaje (no tienen insignia propia). */
+export function medallaHTML(id, tam = 56) {
+  const n = id.replace(/^\D+/, '');
+  return `<span class="medalla${id.startsWith('pct-') ? ' medalla--pct' : ''}" style="--tam:${tam}px" aria-hidden="true"><b>${n}${id.startsWith('pct-') ? '%' : ''}</b><small>${id.startsWith('pct-') ? 'menos' : 'kg'}</small></span>`;
 }

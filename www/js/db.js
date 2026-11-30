@@ -74,12 +74,14 @@ export function hoy(d = new Date()) {
 
 // --- Respaldo ---
 export const CLAVES_PRIVADAS = ['gemini_clave'];
+// Las fotos del cuerpo (progreso y "mi porqué") tampoco salen del teléfono: no van en la copia.
+export const esPrivada = c => CLAVES_PRIVADAS.includes(c.clave) || String(c.clave).startsWith('foto_');
 export async function exportarTodo() {
   const db = await abrirDB();
   const salida = { _app: 'nathorfit', _version: VERSION, _fecha: new Date().toISOString() };
   for (const n of db.objectStoreNames) salida[n] = await todos(n);
   // La clave de la IA es personal: nunca sale del teléfono, ni en un respaldo.
-  salida.config = (salida.config ?? []).filter(c => !CLAVES_PRIVADAS.includes(c.clave));
+  salida.config = (salida.config ?? []).filter(c => !esPrivada(c));
   return JSON.stringify(salida);
 }
 
@@ -103,12 +105,12 @@ export async function importarTodo(json) {
   const { datos } = leerRespaldo(json);
   const db = await abrirDB();
   const stores = [...db.objectStoreNames];
-  const privadas = (await todos('config')).filter(c => CLAVES_PRIVADAS.includes(c.clave));
+  const privadas = (await todos('config')).filter(esPrivada);
   const tx = db.transaction(stores, 'readwrite');
   for (const store of stores) {
     const s = tx.objectStore(store);
     s.clear();
-    const filas = (datos[store] ?? []).filter(f => !(store === 'config' && CLAVES_PRIVADAS.includes(f.clave)));
+    const filas = (datos[store] ?? []).filter(f => !(store === 'config' && esPrivada(f)));
     for (const fila of filas) s.put(fila);
     if (store === 'config') for (const c of privadas) s.put(c);
   }

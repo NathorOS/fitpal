@@ -4,6 +4,8 @@ import { confeti } from './festejo.js';
 import { pjHTML, hidratar } from './pj.js';
 import { marcarVistos } from '../juego.js';
 import { premiosGanados } from '../personaje-estado.js';
+import { logroKilos, equivalencia } from '../motivacion.js';
+import { medallaHTML } from './camino.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -34,7 +36,10 @@ export const LOGROS = {
 export async function montar(c, params = new URLSearchParams()) {
   const id = params.get('id') ?? '';
   const perfil = await obtener('perfil', 'main');
-  const [titulo, frase] = LOGROS[id] ?? (id.startsWith('reto-') ? ['Reto cumplido', 'Uno más. Seguí así.'] : ['¡Logro nuevo!', 'Bien ahí.']);
+  let [titulo, frase] = LOGROS[id] ?? logroKilos(id) ?? (id.startsWith('reto-') ? ['Reto cumplido', 'Uno más. Seguí así.'] : ['¡Logro nuevo!', 'Bien ahí.']);
+  // Los hitos de kilos con insignia también muestran a qué equivale
+  const kgHito = id.match(/^hito-(\d+)kg$/);
+  if (kgHito) frase += ` Es como sacarte de encima ${equivalencia(Number(kgHito[1]))}.`;
   const logros = await todos('logros');
   const premio = id === 'cofre' || /^(hito-\d|hito-llegada|racha-)/.test(id) ? premiosGanados(logros).at(-1) : null;
   const imagen = id === 'cofre' ? 'cofre-abierto' : id;
@@ -43,7 +48,7 @@ export async function montar(c, params = new URLSearchParams()) {
     <section class="logro">
       <img class="efecto efecto--confeti logro__confeti" src="img/efectos/confeti.webp" alt="">
       <div class="logro__pj">${pjHTML('con-un-trofeo', { titulo: `${perfil?.gato?.nombre || 'Tu personaje'} con un trofeo` })}</div>
-      <img class="logro__insignia" src="img/insignias/${esc(imagen)}.webp" alt="" width="128" height="128">
+      ${/^(kilo|pct)-/.test(id) ? `<span class="logro__insignia">${medallaHTML(id, 128)}</span>` : `<img class="logro__insignia" src="img/insignias/${esc(imagen)}.webp" alt="" width="128" height="128">`}
       <h1 tabindex="-1">${esc(titulo)}</h1>
       <p class="logro__frase">${esc(frase)}</p>
       ${premio ? `<p class="logro__premio"><img src="img/escena/${premio.id}.webp" alt="" width="56" height="56"> Premio nuevo para tu cuarto</p>` : ''}

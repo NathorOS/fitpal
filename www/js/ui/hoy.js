@@ -21,7 +21,7 @@ import { datosSemana, diasDeSemana, resumenSemana, balance } from '../semana.js'
 import { planActual, planDe, totalSesiones } from '../planes.js';
 import { ico, rutaComida } from './iconos.js';
 import { liquido, necesitaPermiso, pedirPermiso, inclinacion } from './liquido.js';
-import { racha } from '../estadisticas.js';
+import { rachaConComodines } from '../estadisticas.js';
 import { revisarMeta, aplicarAjuste, posponerAjuste } from '../adaptativo.js';
 import { sugerencias } from '../sugerencias.js';
 import { obtenerClave } from '../ia.js';
@@ -30,7 +30,12 @@ import { ayudanteHTML } from './ayudante.js';
 import { tocaRespaldo, compartirRespaldo, posponerRespaldo } from '../respaldo.js';
 import { situacionEntrenador, situacionChef } from '../ayudantes.js';
 import { balanceDia, estadoDia, diaCompleto, caminoAMeta } from '../deficit.js';
-import { deficitHTML, caminoHTML } from './camino.js';
+import { deficitHTML, caminoHTML, medallaHTML } from './camino.js';
+import { balancesDeDias, masDias } from '../deficit.js';
+import { chequeosDia, selloDe, SELLOS, dueloSemanal, tocaPorque, leer, logroKilos } from '../motivacion.js';
+import { selloHTML } from './cierre.js';
+import { porqueHTML } from './porque.js';
+import { MINIMO_KCAL } from '../calculos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n, d = 0) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: d });
@@ -52,7 +57,7 @@ export async function montar(c, params = new URLSearchParams()) {
   const aguaMeta = metaAgua(kg);
   const quedan = objetivo - total.kcal;
   const [curso, metaAyuno, todasComidas] = await Promise.all([ayunoEnCurso(), metaAyunoPreferida(), todos('registro')]);
-  const laRacha = racha([...new Set(todasComidas.map(x => x.fecha))]);
+  const { racha: laRacha, comodines } = rachaConComodines([...new Set(todasComidas.map(x => x.fecha))]);
   // Déficit: lo que gastás hoy menos lo que comés (solo si el objetivo es bajar)
   const bal = meta?.tdee && meta.tdee > metaBase ? balanceDia({ tdee: meta.tdee, metaKcal: metaBase, comido: total.kcal, extra: extra.suma }) : null;
   const estDef = bal ? estadoDia(bal, { terminado: !esHoy, completo: diaCompleto(comidas.length, total.kcal, metaBase) }) : null;
@@ -85,6 +90,24 @@ export async function montar(c, params = new URLSearchParams()) {
   if (esHoy) await sincronizarLogros(datos);
   const est = estadoDeHoy(datos, esHoy ? new Date() : new Date(fecha + 'T21:00'));
   if (esHoy) await marcarUso();
+  // Cerrar el día, "mi porqué" y la semana contra la anterior
+  const hora = new Date().getHours();
+  const ayerStr = masDias(hoyStr, -1);
+  const [cierreHoy, cierreAyer, porque, fotoPorque] = esHoy
+    ? await Promise.all([leer(`cierre-${hoyStr}`), leer(`cierre-${ayerStr}`), leer('porque'), leer('foto_porque')]) : [];
+  const chequeos = esHoy && meta ? chequeosDia({
+    comido: total.kcal, objetivo, piso: MINIMO_KCAL[perfil?.sexo] ?? 1200, nComidas: comidas.length,
+    aguaMl: agua, aguaMeta, minutos: minutosAct, pasos, metaPasos: perfil?.meta_pasos || 8000,
+  }) : null;
+  const verCierre = chequeos && (cierreHoy || hora >= 19);
+  const cerrarAyer = esHoy && !cierreAyer && hora < 14 && todasComidas.some(x => x.fecha === ayerStr);
+  let porqueVisto = null;
+  try { porqueVisto = localStorage.getItem('nathorfit-porque-ok'); } catch { /* nada */ }
+  const ayerBal = esHoy && porque?.texto ? (await balancesDeDias(ayerStr, ayerStr, { perfil, kg }).catch(() => []))[0] : null;
+  const motivoPorque = esHoy ? tocaPorque({
+    texto: porque?.texto, diasSinEntrar: est.diasSinEntrar, cerradoHoy: porqueVisto === hoyStr,
+    ayerEncima: Boolean(ayerBal && ayerBal.comido > ayerBal.gasto), hoyEncima: Boolean(objetivo) && quedan < 0,
+  }) : null;
   const pedirCopia = esHoy && await tocaRespaldo(datos, hoyStr);
   fijarPersonaje({ etapa: est.etapa, limpieza: est.limpieza, equipo: est.equipo });
   const nombrePj = perfil?.gato?.nombre || 'Tu personaje';
@@ -103,7 +126,8 @@ export async function montar(c, params = new URLSearchParams()) {
   const llama = insigniaRacha(est.racha);
   // Logro sin ver: se avisa con una tarjeta que lleva a su festejo (no corta lo que estás haciendo).
   // Si hay varios, el más grande; los demás quedan en Mis logros.
-  const peso = id => (/^hito-llegada/.test(id) ? 1000 : /^hito-(\d+)kg/.test(id) ? 100 + Number(id.match(/\d+/)[0]) : /^racha-/.test(id) ? 50 + Number(id.slice(6)) : /^logro-/.test(id) ? 10 : 0);
+  const peso = id => (/^hito-llegada/.test(id) ? 1000 : /^hito-(\d+)kg/.test(id) ? 100 + Number(id.match(/\d+/)[0])
+    : /^pct-/.test(id) ? 90 + Number(id.slice(4)) : /^kilo-/.test(id) ? 60 + Number(id.slice(5)) : /^racha-/.test(id) ? 50 + Number(id.slice(6)) : /^logro-/.test(id) ? 10 : 0);
   const sinVer = esHoy ? datos.logros.filter(l => !l.visto && peso(l.id) > 0).sort((a, b) => peso(b.id) - peso(a.id))[0] : null;
 
   // Navegación de días
@@ -175,16 +199,22 @@ export async function montar(c, params = new URLSearchParams()) {
         <nav class="hoy__dias" aria-label="Cambiar de día">
           <a class="icono-btn" href="${hrefDia(dia(-1))}" aria-label="Día anterior">‹</a>
           <span class="hoy__dia">${esc(etiquetaDia(fecha, hoyStr))}</span>
-          ${esHoy ? `<a class="chip chip--racha" href="#/racha" aria-label="Racha: ${laRacha} ${laRacha === 1 ? 'día' : 'días'}">${llama ? `<img src="img/insignias/racha-${llama}.webp" alt="" width="22" height="22">` : '<img class="llama" src="img/iconos/calorias.webp" alt="" width="22" height="22">'} ${laRacha}</a>`
+          ${esHoy ? `<a class="chip chip--racha" href="#/racha" aria-label="Racha: ${laRacha} ${laRacha === 1 ? 'día' : 'días'}${comodines ? `, ${comodines} ${comodines === 1 ? 'comodín' : 'comodines'}` : ''}">${llama ? `<img src="img/insignias/racha-${llama}.webp" alt="" width="22" height="22">` : '<img class="llama" src="img/iconos/calorias.webp" alt="" width="22" height="22">'} ${laRacha}${comodines ? `<span class="chip__comodin" aria-hidden="true">${ico('escudo')}${comodines > 1 ? comodines : ''}</span>` : ''}</a>`
             : `<a class="icono-btn" href="${hrefDia(dia(1))}" aria-label="Día siguiente">›</a>`}
         </nav>
       </div>
 
       ${sinVer ? `<a class="tarjeta tarjeta--logro" href="#/logro?id=${esc(sinVer.id)}">
-        <img src="img/insignias/${esc(sinVer.id)}.webp" alt="" width="56" height="56">
-        <span><small>¡Logro nuevo!</small><b>${esc(LOGROS[sinVer.id]?.[0] ?? 'Mirá lo que ganaste')}</b></span>
+        ${/^(kilo|pct)-/.test(sinVer.id) ? medallaHTML(sinVer.id) : `<img src="img/insignias/${esc(sinVer.id)}.webp" alt="" width="56" height="56">`}
+        <span><small>¡Logro nuevo!</small><b>${esc(LOGROS[sinVer.id]?.[0] ?? logroKilos(sinVer.id)?.[0] ?? 'Mirá lo que ganaste')}</b></span>
         <span class="tarjeta--logro__ver" aria-hidden="true">Ver ›</span>
       </a>` : ''}
+
+      ${motivoPorque ? porqueHTML(motivoPorque, porque.texto, fotoPorque) : ''}
+
+      ${cerrarAyer ? `<a class="tarjeta cierre-t cierre-t--ayer" href="#/cierre?fecha=${ayerStr}">
+        <span class="cierre-t__ico">${ico('calendario')}</span>
+        <span><b>¿Cerramos ayer?</b><small>Te quedó sin sellar. Son 20 segundos.</small></span><span aria-hidden="true">${ico('flecha')}</span></a>` : ''}
 
       ${ajuste.listo ? `<section class="tarjeta tarjeta--ajuste" aria-labelledby="t-ajuste">
         <h2 class="metrica__titulo" id="t-ajuste"><img class="ico" src="img/iconos/meta.webp" alt=""> Podemos ajustar tu meta</h2>
@@ -219,7 +249,7 @@ export async function montar(c, params = new URLSearchParams()) {
           <p class="resumen__quedan">${!objetivo ? 'Sin meta todavía'
             : quedan >= 0 ? `Te quedan <b>${num(quedan)}</b>`
             : `<b class="pasado">${num(-quedan)}</b> por encima`}</p>
-          <a class="btn btn--acento btn--chico" href="${sumarHref}">+ Comida</a>
+          <span class="tanque__botones">${esHoy ? '<a class="btn btn--secundario btn--chico" href="#/antojo">Tengo antojo</a>' : ''}<a class="btn btn--acento btn--chico" href="${sumarHref}">+ Comida</a></span>
         </div>
         ${extra.suma ? `<p class="hoy__extra"><img class="ico ico--chico" src="img/iconos/actividad.webp" alt=""> +${num(extra.suma)} kcal por moverte</p>` : ''}
         ${bal ? deficitHTML(bal, estDef) : ''}
@@ -276,6 +306,10 @@ export async function montar(c, params = new URLSearchParams()) {
         ${atajos.map(a => `<a class="atajo${a.destacado ? ' atajo--destacado' : ''}" href="${a.href}">
           <span class="atajo__ico atajo__ico--${a.color}">${ico(a.icono)}</span><b>${a.nombre}</b><small>${esc(a.dato)}</small></a>`).join('')}
       </nav>` : ''}
+
+      ${verCierre ? cierreHTML(chequeos, cierreHoy) : ''}
+
+      ${atajos?.duelo ? dueloHTML(atajos.duelo) : ''}
 
       ${meta ? `<section class="tarjeta tarjeta--misiones" aria-labelledby="t-puntaje">
         <details class="plegable" data-plegable="misiones"${abiertas ? ' open' : ''}>
@@ -413,6 +447,10 @@ export async function montar(c, params = new URLSearchParams()) {
   const cuarto = c.querySelector('[data-fondo]');
   cuarto.src = cuarto.dataset.fondo;
   urlFondo(cuarto.dataset.fondo).then(u => { if (cuarto.isConnected) cuarto.src = u; });
+  c.querySelector('[data-porque-ok]')?.addEventListener('click', e => {
+    try { localStorage.setItem('nathorfit-porque-ok', hoyStr); } catch { /* nada */ }
+    e.currentTarget.closest('.porque-t').remove();
+  });
   c.querySelector('[data-cofre]')?.addEventListener('click', async () => {
     await abrirCofre();
     location.hash = '#/logro?id=cofre';
@@ -487,11 +525,14 @@ async function datosAtajos(hoyStr) {
   const { estrellas } = balance(resumenSemana(d, diasDeSemana()));
   const p = planDe(plan?.plan);
   const domingo = new Date().getDay() === 0;
-  return [
+  // Tu semana hasta hoy contra los mismos días de la semana pasada
+  const estos = diasDeSemana().filter(f => f <= hoyStr);
+  const duelo = d.comidas.length ? dueloSemanal(resumenSemana(d, estos), resumenSemana(d, diasDeSemana(new Date(), 1).slice(0, estos.length))) : null;
+  return Object.assign([
     { href: '#/salud', icono: 'corazon', color: 'rojo', nombre: 'Chequeo', dato: dia ? consejo.titulo : '¿Cómo dormiste?', destacado: consejo.nivel === 'descanso' },
     { href: '#/semana', icono: 'calendario', color: 'violeta', nombre: 'Mi semana', dato: domingo ? '¡Mirá cómo te fue!' : `${estrellas} de 5 estrellas`, destacado: domingo },
     { href: '#/plan', icono: 'corredor', color: 'verde', nombre: 'Mi plan', dato: p ? `${plan.hechas.length} de ${totalSesiones(p)} sesiones` : 'Elegí una meta' },
-  ];
+  ], { duelo });
 }
 
 /** Frase del personaje para hoy: no repite en el día (se recuerdan las dichas en este teléfono). */
@@ -543,6 +584,25 @@ function etiquetaDia(fecha, hoyStr) {
 }
 
 /** El plato del día: cada cosa que comiste cae encima (las nuevas desde la última vez, con un golpecito). */
+function cierreHTML(chequeos, cierre) {
+  const sello = cierre?.sello ?? selloDe(chequeos);
+  return `<section class="tarjeta cierre-t${cierre ? ' cierre-t--hecho' : ''}" aria-labelledby="t-cierre">
+    <div class="metrica__fila"><h2 class="metrica__titulo" id="t-cierre">${cierre ? 'Día sellado' : 'Cerrar el día'}</h2>
+      ${cierre ? selloHTML(sello, true) : ''}</div>
+    <ul class="cierre-t__checks">${chequeos.map(x => `<li class="${x.ok ? 'si' : ''}"><span aria-hidden="true">${ico(x.ok ? 'check' : 'cruz')}</span>${esc(x.texto)}<span class="visualmente-oculto">: ${x.ok ? 'sí' : 'todavía no'}</span></li>`).join('')}</ul>
+    ${cierre ? `<p class="hoy__nota">${esc(SELLOS[sello].nombre)}. ${esc(SELLOS[sello].frase)}</p><a class="enlace" href="#/cierre">Ver mi calendario</a>`
+      : '<a class="btn btn--chico" href="#/cierre">Repasar y sellar el día</a>'}
+  </section>`;
+}
+
+function dueloHTML(duelo) {
+  return `<a class="tarjeta duelo-t" href="#/semana" aria-label="Vos contra la semana pasada: ${duelo.ganados} a ${duelo.perdidos}. ${esc(duelo.frase)} Ver mi semana">
+    <span class="duelo-t__lado"><small>Vos</small><b>${duelo.ganados}</b></span>
+    <span class="duelo-t__medio">${ico('fantasma')}<small>${esc(duelo.frase)}</small></span>
+    <span class="duelo-t__lado"><small>Semana pasada</small><b>${duelo.perdidos}</b></span>
+  </a>`;
+}
+
 function platoHTML(bocados, antes, kcal) {
   const MAX = 12;
   const vis = bocados.slice(-MAX), corrido = bocados.length - vis.length, n = vis.length;
