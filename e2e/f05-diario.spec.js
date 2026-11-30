@@ -11,7 +11,7 @@ test('F05-H1 agua: sumar y sacar vasos desde Hoy y desde el menú +', async ({ p
   await page.getByRole('button', { name: 'Agregar' }).click();             // el "+" flotante
   await sinViolaciones(page, 'menú +');
   await page.getByRole('button', { name: /Agua/ }).click();
-  await expect(page.getByText('💧 +250 ml de agua')).toBeVisible();
+  await expect(page.getByText('+250 ml de agua')).toBeVisible();
   const total = await page.evaluate(async () => (await import('/js/actividad.js')).aguaDelDia((await import('/js/db.js')).hoy()));
   expect(total).toBe(500);
   expect(errores).toEqual([]);

@@ -18,7 +18,7 @@ import { sincronizarMisiones } from '../misiones.js';
 import { consejoDeHoy, diaSalud } from '../salud.js';
 import { datosSemana, diasDeSemana, resumenSemana, balance } from '../semana.js';
 import { planActual, planDe, totalSesiones } from '../planes.js';
-import { ico } from './iconos.js';
+import { ico, rutaComida } from './iconos.js';
 import { liquido, necesitaPermiso, pedirPermiso, inclinacion } from './liquido.js';
 import { racha } from '../estadisticas.js';
 import { revisarMeta, aplicarAjuste, posponerAjuste } from '../adaptativo.js';
@@ -306,7 +306,7 @@ export async function montar(c, params = new URLSearchParams()) {
 
       ${ideas.length ? `<section class="tarjeta" aria-labelledby="t-ideas">
         <h2 class="metrica__titulo" id="t-ideas">Ideas para cerrar el día</h2>
-        <ul class="ideas">${ideas.map(i => `<li><span aria-hidden="true">${i.emoji}</span>
+        <ul class="ideas">${ideas.map(i => `<li><img src="img/iconos/${i.icono}.webp" alt="" width="32" height="32">
           <p>${esc(i.texto)}${i.accion ? ` <a class="enlace" href="${i.accion.href}">${esc(i.accion.texto)}</a>` : ''}</p></li>`).join('')}</ul>
       </section>` : ''}
 
@@ -434,7 +434,7 @@ export async function montar(c, params = new URLSearchParams()) {
     b.disabled = true;
     try {
       if (!(await compartirRespaldo())) { b.disabled = false; return; }
-      try { sessionStorage.setItem('nathorfit-aviso', '✅ Copia guardada. La próxima te la pido en una semana.'); } catch { /* nada */ }
+      try { sessionStorage.setItem('nathorfit-aviso', 'Copia guardada. La próxima te la pido en una semana.'); } catch { /* nada */ }
       montar(c, params);
     } catch (err) { console.error(err); b.disabled = false; }
   }));
@@ -529,28 +529,6 @@ function etiquetaDia(fecha, hoyStr) {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
-// Lo que cae al plato: se dibuja con los íconos de la app según el tipo de comida (si no hay uno, el emoji del alimento).
-// Primero los dibujos justos (pizza, papas, choripán…); si no, el de su grupo; si tampoco, el emoji.
-const JUSTO = {
-  '🍕': 'escena/vicio-pizza', '🍟': 'escena/vicio-papas', '🌭': 'escena/vicio-choripan', '🍺': 'escena/vicio-cerveza', '🍷': 'escena/vicio-vino',
-  '🥤': 'escena/vicio-gaseosa', '🍌': 'escena/sano-banana', '🍎': 'escena/sano-manzana', '🍏': 'escena/sano-manzana', '🥗': 'escena/sano-ensalada',
-  '🧉': 'escena/sano-mate', '💧': 'escena/sano-agua', '🍔': 'iconos/alim-rapidas',
-};
-const CATEGORIA = [
-  ['iconos/alim-carnes', '🥩🍖🥓🍗'],
-  ['iconos/alim-panes', '🍞🥖🥐🥯🫓'],
-  ['iconos/alim-frutas', '🍊🍐🍇🍓🍉🍑🍍🥝🍒🥭🍋🫐🍈'],
-  ['iconos/alim-verduras', '🥦🥕🍅🥬🥒🫑🍆'],
-  ['iconos/alim-lacteos', '🥛🧀'],
-  ['iconos/alim-dulces', '🥞🧇'],
-  ['iconos/alim-bebidas', '🧃'],
-  ['iconos/alim-legumbres', '🫘'],
-];
-const iconoDe = emoji => {
-  const e = (emoji || '').replace(/\uFE0F/g, '');
-  return JUSTO[e] ?? CATEGORIA.find(([, lista]) => e && lista.includes(e))?.[0] ?? null;
-};
-
 /** El plato del día: cada cosa que comiste cae encima (las nuevas desde la última vez, con un golpecito). */
 function platoHTML(bocados, antes, kcal) {
   const MAX = 12;
@@ -562,9 +540,7 @@ function platoHTML(bocados, antes, kcal) {
     const nuevo = corrido + j >= antes;
     const d = nuevo ? (corrido + j - antes) * 160 : 0;
     if (nuevo) ultimo = d;
-    const ico = iconoDe(b.emoji);
-    return `<span class="plato__bocado${nuevo ? ' plato__bocado--cae' : ''}" style="left:${(50 + r * Math.cos(ang)).toFixed(1)}%;top:${(50 + r * Math.sin(ang)).toFixed(1)}%;--k:${(0.5 + ((j * 37) % 10) / 12).toFixed(2)};--d:${d}ms">${ico
-      ? `<img src="img/${ico}.webp" alt="">` : `<i>${esc(b.emoji || '•')}</i>`}</span>`;
+    return `<span class="plato__bocado${nuevo ? ' plato__bocado--cae' : ''}" style="left:${(50 + r * Math.cos(ang)).toFixed(1)}%;top:${(50 + r * Math.sin(ang)).toFixed(1)}%;--k:${(0.5 + ((j * 37) % 10) / 12).toFixed(2)};--d:${d}ms"><img src="img/${rutaComida(b.emoji)}.webp" alt=""></span>`;
   }).join('');
   const hayNuevo = bocados.length > antes;
   return `<div class="plato${hayNuevo ? ' plato--golpe' : ''}${n ? '' : ' plato--vacio'}" style="--golpe:${ultimo + 480}ms;--tam:${n <= 3 ? 76 : n <= 6 ? 60 : 46}px" aria-hidden="true">

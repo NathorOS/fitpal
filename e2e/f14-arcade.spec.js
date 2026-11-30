@@ -35,9 +35,9 @@ async function abrirArcade(page) {
 }
 
 async function arrancar(page) {
-  await page.getByRole('button', { name: '▶ START' }).click();
+  await page.getByRole('button', { name: 'START' }).click();
   await page.clock.runFor(3000);                      // 3, 2, 1, ¡YA!
-  await expect(page.getByRole('button', { name: '⏸ PAUSA' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'PAUSA' })).toBeVisible();
 }
 
 test('A-H1 caminata de 1 km: monedas, nivel, meta, guardar y sumar al día', async ({ page }) => {
@@ -68,12 +68,12 @@ test('A-H1 caminata de 1 km: monedas, nivel, meta, guardar y sumar al día', asy
   await expect(page.locator('#d-pasos')).toHaveText(/^1\.6\d\d$/);   // 1110 m / (165 cm × 0,415)
 
   // Pausa a mano: lo que te movés en pausa no cuenta
-  await page.getByRole('button', { name: '⏸ PAUSA' }).click();
-  await expect(page.getByText('⏸ EN PAUSA')).toBeVisible();
+  await page.getByRole('button', { name: 'PAUSA' }).click();
+  await expect(page.getByText('EN PAUSA')).toBeVisible();
   await page.evaluate(([lat, lon]) => window.__gps(lat, lon), [LAT0 + 3000 * M, LON0]);
   await page.clock.runFor(5000);
   await expect(page.locator('#d-km')).toHaveText('1,11');
-  await page.getByRole('button', { name: '▶ SEGUIR' }).click();
+  await page.getByRole('button', { name: 'SEGUIR', exact: true }).click();
 
   // Modo bolsillo: dos toques para volver
   await page.getByRole('button', { name: /Modo bolsillo/ }).click();
@@ -82,7 +82,7 @@ test('A-H1 caminata de 1 km: monedas, nivel, meta, guardar y sumar al día', asy
   await page.locator('#bolsillo').click();
   await expect(page.locator('#bolsillo')).toBeHidden();
 
-  await page.getByRole('button', { name: '⏹ FIN' }).click();
+  await page.getByRole('button', { name: 'FIN', exact: true }).click();
   await page.getByRole('button', { name: 'SÍ, TERMINAR' }).click();
   await expect(page.getByRole('heading', { name: '¡FIN DE LA PARTIDA!' })).toBeVisible();
   await expect(page.getByRole('img', { name: '2 de 3 estrellas' })).toBeVisible();
@@ -119,12 +119,12 @@ test('A-H2 una partida que quedó a medias se puede terminar después', async ({
   await page.goto('/index.html#/hoy');                         // te vas en plena partida
   await page.goto('/index.html#/salida');
   await expect(page.getByRole('heading', { name: 'PARTIDA SIN TERMINAR' })).toBeVisible();
-  await page.getByRole('button', { name: '💾 TERMINAR' }).click();
+  await page.getByRole('button', { name: 'TERMINAR', exact: true }).click();
   await expect(page.getByRole('heading', { name: '¡FIN DE LA PARTIDA!' })).toBeVisible();
   await expect(page.locator('.arc__datos')).toContainText(/17,[89]/);    // km/h (el reloj de prueba avanza también con el real)
   await page.getByRole('button', { name: /GUARDAR PARTIDA/ }).click();
   await expect(page.getByText('Partida guardada')).toBeVisible();
-  await page.getByRole('button', { name: '▶ JUGAR OTRA' }).click();
+  await page.getByRole('button', { name: 'JUGAR OTRA' }).click();
   await expect(page.getByRole('heading', { name: 'PARTIDA SIN TERMINAR' })).toHaveCount(0);
   expect(errores).toEqual([]);
 });
@@ -133,7 +133,7 @@ test('A-N1 sin permiso de ubicación explica qué hacer', async ({ page }) => {
   await gpsFalso(page, { sinPermiso: true });
   await conPerfil(page);
   await abrirArcade(page);
-  await page.getByRole('button', { name: '▶ START' }).click();
+  await page.getByRole('button', { name: 'START' }).click();
   await expect(page.getByRole('alert')).toContainText('Sin permiso de ubicación');
   await expect(page.getByRole('heading', { name: '¡A JUGAR AFUERA!' })).toBeVisible();
 });

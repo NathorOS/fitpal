@@ -33,7 +33,8 @@ export async function montar(contenedor) {
         <b>${m.valor}/${m.meta}<span class="visualmente-oculto">${m.hecha ? ' cumplida' : ''}</span></b></li>`).join('')}</ul>
       ${proximo ? `<p class="arc__premio"><img src="img/tienda/${proximo.id}.webp" alt="" width="56" height="56">
         <span>Próximo premio: <b>${proximo.nombre}</b><br>Faltan ${POR_PREMIO - (ganadas % POR_PREMIO)} misiones</span></p>` : '<p class="arc__neon">¡Ya ganaste todo lo del pueblo para tu cuarto!</p>'}
-      <a class="arc__btn" href="#/album?ver=lugares">${ico('estrella')} VER MI ÁLBUM</a>
+      <div class="arc__fila"><a class="arc__btn" href="#/album?ver=lugares">${ico('estrella')} VER MI ÁLBUM</a>
+        <a class="arc__btn" href="#/compartir?que=todo">${ico('compartir')} COMPARTIR</a></div>
     </section>`;
   }
 
@@ -67,14 +68,14 @@ export async function montar(contenedor) {
     const hayMapa = celdas.length || lugares.length;
     const fila = l => `<li class="pueblo__lugar${l.nivel ? ' pueblo__lugar--tuyo' : ''}">
       <button data-ver="${esc(l.id)}">
-        <span class="pueblo__marca" aria-hidden="true">${l.nivel ? '🚩' : '🔒'}</span>
+        <span class="pueblo__marca" aria-hidden="true">${ico(l.nivel ? 'bandera' : 'candado')}</span>
         <span><b>${esc(l.nombre)}</b><small>${esc(tipoLugar(l.tipo))}${l.nivel ? ` · ${NIVEL[l.nivel]} (${l.visitas} ${l.visitas === 1 ? 'visita' : 'visitas'})` : ' · pasá cerca para desbloquearlo'}</small></span>
       </button></li>`;
     c.innerHTML = `
       <header class="arc__top">
-        <a class="arc__x" href="#/salida" aria-label="Volver al arcade">✕</a>
+        <a class="arc__x" href="#/salida" aria-label="Volver al arcade">${ico('cruz')}</a>
         <span class="arc__marca">MI PUEBLO</span>
-        <span class="arc__creditos" aria-hidden="true">🏘️</span>
+        <span class="arc__creditos">${ico('casa')}</span>
       </header>
       <section class="arc__panel pueblo__rango" aria-labelledby="t-rango">
         <h1 id="t-rango" tabindex="-1">${esc(r.nombre)}</h1>
@@ -99,7 +100,7 @@ export async function montar(contenedor) {
         ${tuyos.length ? `<ul class="pueblo__lista">${tuyos.map(fila).join('')}</ul>` : ''}
         ${faltan.length ? `<h2>POR DESBLOQUEAR</h2><ul class="pueblo__lista">${faltan.slice(0, verTodos ? faltan.length : A_LA_VISTA).map(fila).join('')}</ul>
           ${faltan.length > A_LA_VISTA && !verTodos ? `<button class="arc__btn" data-a="todos">VER LOS ${faltan.length}</button>` : ''}` : ''}
-        <button class="arc__btn arc__btn--oro" data-a="buscar" ${buscando ? 'disabled' : ''}>${buscando ? 'BUSCANDO…' : lugares.length ? '🔎 BUSCAR LUGARES EN OTRA ZONA' : '🔎 BUSCAR LOS LUGARES DE MI PUEBLO'}</button>
+        <button class="arc__btn arc__btn--oro" data-a="buscar" ${buscando ? 'disabled' : ''}>${buscando ? 'BUSCANDO…' : lugares.length ? `${ico('buscar')} BUSCAR LUGARES EN OTRA ZONA` : `${ico('buscar')} BUSCAR LOS LUGARES DE MI PUEBLO`}</button>
         <p class="pueblo__aviso" role="status">${esc(aviso)}</p>
         <p class="arc__nota">Al buscar, tu zona aproximada (a unos 100 m) se manda a un servidor público de OpenStreetMap. Tus recorridos no se envían.
           No hace falta entrar a ningún lado: pasar por la vereda alcanza.</p>

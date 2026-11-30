@@ -76,7 +76,7 @@ export async function montar(contenedor) {
           <h2 class="metrica__titulo" id="t-resp"><img class="ico" src="img/iconos/respaldo-guardar.webp" alt=""> Tus datos</h2>
           <p class="ayuda">Todo lo que anotás vive solo en este teléfono. Si lo cambiás o borrás la app, se pierde:
             guardá un respaldo cada tanto (por ejemplo, en tu Drive o mandándotelo por mail).</p>
-          <p class="perfil__estado">${protegidos ? '🔒 El navegador tiene tus datos protegidos: no los borra por su cuenta.' : '⚠️ El navegador todavía no protege tus datos: si Android libera espacio, se pueden borrar. Guardá una copia.'}</p>
+          <p class="perfil__estado">${protegidos ? 'El navegador tiene tus datos protegidos: no los borra por su cuenta.' : 'Atención: el navegador todavía no protege tus datos: si Android libera espacio, se pueden borrar. Guardá una copia.'}</p>
           <p class="perfil__estado">${ultimo ? `Último respaldo: ${esc(new Date(ultimo + 'T12:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }))}` : 'Todavía no guardaste ningún respaldo.'}</p>
           <div class="campos-2">
             <button class="btn btn--secundario" data-a="exportar"><img class="ico ico--chico" src="img/iconos/respaldo-guardar.webp" alt=""> Guardar</button>
@@ -130,7 +130,7 @@ export async function montar(contenedor) {
     try {
       msgResp('Restaurando…');
       if (!(await restaurarArchivo(archivo))) { msgResp(''); return; }
-      try { sessionStorage.setItem('nathorfit-aviso', '✅ Respaldo restaurado.'); } catch { /* nada */ }
+      try { sessionStorage.setItem('nathorfit-aviso', 'Respaldo restaurado.'); } catch { /* nada */ }
       location.hash = '#/hoy';
       location.reload();
     } catch (err) {
@@ -183,7 +183,7 @@ export async function montar(contenedor) {
       b.disabled = true; msg('Probando con una respuesta de verdad…');
       try {
         const { modelo, segundos, saltados } = await medirIA(await obtenerClave());
-        msg(`✅ Funciona con ${modelo}: contestó en ${String(segundos).replace('.', ',')} s.`
+        msg(`Funciona con ${modelo}: contestó en ${String(segundos).replace('.', ',')} s.`
           + (saltados.length ? ` Salteé ${saltados.map(x => `${x.modelo} (${x.status === 429 ? 'sin cuota' : x.status === 404 ? 'no existe' : 'saturado'})`).join(', ')}.` : ''));
       } catch (err) { msg(err.detalle ? `${err.message} Detalle: ${err.detalle}` : err.message); }
       b.disabled = false;

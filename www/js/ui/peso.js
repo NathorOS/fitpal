@@ -5,6 +5,7 @@ import { pesos, guardarPeso } from '../actividad.js';
 import { PESO } from '../objetivo.js';
 import { aviso } from './registrar.js';
 import { montarRuedasDecimal } from './rueda.js';
+import { ico } from './iconos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 1 });
@@ -19,7 +20,7 @@ export async function montar(c, params = new URLSearchParams()) {
   c.innerHTML = `
     <section class="reg">
       <header class="reg__top">
-        <a class="icono-btn" href="${volver}" aria-label="Cerrar">✕</a>
+        <a class="icono-btn" href="${volver}" aria-label="Cerrar">${ico('cruz')}</a>
         <h1 tabindex="-1">Tu peso</h1>
       </header>
       <div class="pregunta">

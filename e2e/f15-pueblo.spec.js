@@ -33,9 +33,9 @@ async function preparar(page, { lugares = true } = {}) {
 
 async function salir(page, { n = 60, seg = 7 } = {}) {
   await page.goto('/index.html#/salida');
-  await page.getByRole('button', { name: '▶ START' }).click();
+  await page.getByRole('button', { name: 'START' }).click();
   await page.clock.runFor(3000);
-  await expect(page.getByRole('button', { name: '⏸ PAUSA' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'PAUSA' })).toBeVisible();
   for (let i = 0; i < n; i++) {
     await page.evaluate(([la, lo]) => window.__gps(la, lo), [LAT0 + i * 10 * M, LON0]);
     await page.clock.runFor(seg * 1000);
@@ -43,7 +43,7 @@ async function salir(page, { n = 60, seg = 7 } = {}) {
 }
 
 async function terminar(page) {
-  await page.getByRole('button', { name: '⏹ FIN' }).click();
+  await page.getByRole('button', { name: 'FIN', exact: true }).click();
   await page.getByRole('button', { name: 'SÍ, TERMINAR' }).click();
 }
 

@@ -4,6 +4,7 @@
 import { ayudanteHTML } from './ayudante.js';
 import { analizar, obtenerClave, prepararFoto } from '../ia.js';
 import { sumar } from '../registro.js';
+import { ico, comidaImg } from './iconos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 0 });
@@ -19,7 +20,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
   const st = { foto: null, texto: params.get('q') ?? '' };
 
   const cabecera = titulo => `<header class="reg__top">
-    <a class="icono-btn" href="${volver}" aria-label="Cerrar">✕</a><h1 tabindex="-1">${titulo}</h1></header>`;
+    <a class="icono-btn" href="${volver}" aria-label="Cerrar">${ico('cruz')}</a><h1 tabindex="-1">${titulo}</h1></header>`;
 
   if (!(await obtenerClave())) {
     c.innerHTML = `<section class="reg">${cabecera(modo === 'foto' ? 'Foto con IA' : 'Describir')}
@@ -38,9 +39,9 @@ export async function montar(contenedor, params = new URLSearchParams()) {
         ${st.foto ? `<img class="ia__foto" src="${st.foto.url}" alt="La foto que elegiste">` : `
           ${ayudanteHTML('chef', 'saludo', { tam: 'grande', texto: 'Sacale una foto a tu plato y te digo qué tiene.' })}`}
         <div class="campos-2">
-          <label class="btn ${st.foto ? 'btn--secundario' : ''}">📷 ${st.foto ? 'Otra foto' : 'Sacar foto'}
+          <label class="btn ${st.foto ? 'btn--secundario' : ''}">${ico('camara')} ${st.foto ? 'Otra foto' : 'Sacar foto'}
             <input type="file" accept="image/*" capture="environment" data-foto hidden></label>
-          <label class="btn btn--secundario">🖼️ Galería<input type="file" accept="image/*" data-foto hidden></label>
+          <label class="btn btn--secundario">${ico('imagen')} Galería<input type="file" accept="image/*" data-foto hidden></label>
         </div>
         <label class="campo">¿Algo que la foto no muestra? <span class="suave">(opcional)</span>
           <input id="aclaracion" class="campo-texto" maxlength="120" placeholder="Ej.: frito, con 2 cucharadas de aceite" value="${esc(st.texto)}"></label>`
@@ -48,9 +49,9 @@ export async function montar(contenedor, params = new URLSearchParams()) {
         ${ayudanteHTML('chef', 'saludo', { tam: 'grande', texto: 'Contame qué comiste, como se lo dirías a alguien.' })}
         <label class="campo">Qué comiste
           <textarea id="aclaracion" class="campo-texto campo-texto--area" maxlength="300" placeholder="Ej.: 2 empanadas de carne, una de humita y una coca chica">${esc(st.texto)}</textarea></label>
-        ${hayVoz ? '<button class="btn btn--secundario" data-a="voz">🎤 Dictar</button>' : ''}`}
+        ${hayVoz ? `<button class="btn btn--secundario" data-a="voz">${ico('micro')} Dictar</button>` : ''}`}
       <p class="error" role="alert">${esc(error)}</p>
-      <button class="btn" data-a="analizar" ${modo === 'foto' && !st.foto ? 'disabled' : ''}>✨ Analizar</button>
+      <button class="btn" data-a="analizar" ${modo === 'foto' && !st.foto ? 'disabled' : ''}>${ico('chispa')} Analizar</button>
       <p class="hoja__nota">La IA estima. Primero busco cada cosa en la base de Nathor Fit, y antes de anotar vas a poder corregir todo.</p>
     </section>`;
     c.querySelector('h1').focus({ preventScroll: true });
@@ -76,9 +77,9 @@ export async function montar(contenedor, params = new URLSearchParams()) {
       ${st.foto ? `<img class="ia__foto ia__foto--chica" src="${st.foto.url}" alt="Tu foto">` : ''}
       ${res.comentario ? ayudanteHTML('chef', 'consejo', { texto: res.comentario }) : ''}
       <ul class="filas">${res.items.map(it => `<li class="fila"><span class="fila__principal" style="cursor:default">
-        <span class="fila__emoji" aria-hidden="true">${it.emoji}</span>
+        <span class="fila__emoji" aria-hidden="true">${comidaImg(it.emoji)}</span>
         <span class="fila__texto"><b>${esc(it.nombre)}</b>
-          <small>${num(it.g)} g · ${num(it.kcal)} kcal · ${it.fuente === 'base' ? '✓ de la base' : '✨ estimado'}${it.confianza === 'baja' ? ' · dudoso' : ''}</small></span></span></li>`).join('')}</ul>
+          <small>${num(it.g)} g · ${num(it.kcal)} kcal · ${it.fuente === 'base' ? '✓ de la base' : 'estimado'}${it.confianza === 'baja' ? ' · dudoso' : ''}</small></span></span></li>`).join('')}</ul>
       <p class="resumen-kcal">Total ≈ <b>${num(total.kcal)} kcal</b> · P ${num(total.prot)} · C ${num(total.carb)} · G ${num(total.grasa)} g</p>
       ${dudosos ? '<p class="ayuda">Hay cosas marcadas como dudosas: revisalas en el paso siguiente.</p>' : ''}
       <button class="btn" data-a="revisar">Revisar y anotar</button>
@@ -130,12 +131,12 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     const R = window.SpeechRecognition || window.webkitSpeechRecognition;
     const rec = new R();
     rec.lang = 'es-AR'; rec.interimResults = false; rec.maxAlternatives = 1;
-    boton.textContent = '🎤 Escuchando…'; boton.disabled = true;
+    boton.textContent = 'Escuchando…'; boton.disabled = true;
     rec.onresult = ev => {
       const area = c.querySelector('#aclaracion');
       area.value = `${area.value ? `${area.value} ` : ''}${ev.results[0][0].transcript}`;
     };
-    rec.onend = () => { boton.textContent = '🎤 Dictar'; boton.disabled = false; };
+    rec.onend = () => { boton.innerHTML = `${ico('micro')} Dictar`; boton.disabled = false; };
     rec.onerror = () => { c.querySelector('.error').textContent = 'No pude escucharte. Probá escribirlo.'; };
     rec.start();
   }

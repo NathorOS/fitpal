@@ -7,6 +7,7 @@ import {
   empezarAyuno, editarAyuno, terminarAyuno, borrarAyuno, metaAyunoPreferida, guardarMetaAyuno,
 } from '../ayuno.js';
 import { aviso } from './registrar.js';
+import { ico } from './iconos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const z = n => String(n).padStart(2, '0');
@@ -40,7 +41,7 @@ export async function montar(contenedor) {
     c.innerHTML = `
       <section class="reg">
         <header class="reg__top">
-          <a class="icono-btn" href="#/hoy" aria-label="Cerrar">✕</a>
+          <a class="icono-btn" href="#/hoy" aria-label="Cerrar">${ico('cruz')}</a>
           <h1 tabindex="-1">Ayuno</h1>
         </header>
         <div class="pregunta">
@@ -49,16 +50,16 @@ export async function montar(contenedor) {
         </div>
         <div class="opciones" role="radiogroup" aria-label="Protocolo">
           ${PROTOCOLOS.map(p => `<button class="opcion" role="radio" aria-checked="${p.horas === s.meta}" data-meta="${p.horas}">
-            <span class="emoji" aria-hidden="true">⏳</span>
+            <img class="opcion__icono" src="img/iconos/ayuno.webp" alt="" width="44" height="44">
             <span>${p.nombre}${p.recomendado ? '<span class="etiqueta">Recomendado</span>' : ''}<small>${p.horas} h de ayuno · ${esc(p.sub)}</small></span>
           </button>`).join('')}
         </div>
         <h2 class="metrica__titulo">¿Desde cuándo?</h2>
         <div class="opciones" role="radiogroup" aria-label="Inicio del ayuno">
-          <button class="opcion" role="radio" aria-checked="${s.modo === 'ahora'}" data-modo="ahora"><span class="emoji" aria-hidden="true">▶️</span>Desde ahora</button>
-          ${ultimaValida ? `<button class="opcion" role="radio" aria-checked="${s.modo === 'ultima'}" data-modo="ultima"><span class="emoji" aria-hidden="true">🍽️</span>
+          <button class="opcion" role="radio" aria-checked="${s.modo === 'ahora'}" data-modo="ahora">${ico('play', 'opcion__svg')}Desde ahora</button>
+          ${ultimaValida ? `<button class="opcion" role="radio" aria-checked="${s.modo === 'ultima'}" data-modo="ultima"><img class="opcion__icono" src="img/iconos/almuerzo.webp" alt="" width="44" height="44">
             <span>Desde mi última comida<small>${esc(cuando(ultima))}</small></span></button>` : ''}
-          <button class="opcion" role="radio" aria-checked="${s.modo === 'otra'}" data-modo="otra"><span class="emoji" aria-hidden="true">🕒</span>Elegir otra hora</button>
+          <button class="opcion" role="radio" aria-checked="${s.modo === 'otra'}" data-modo="otra">${ico('reloj', 'opcion__svg')}Elegir otra hora</button>
         </div>
         ${s.modo === 'otra' ? `<label class="campo">Empezó
           <input type="datetime-local" class="campo-texto" id="otra" value="${s.otra}" max="${paraInput(new Date())}"></label>` : ''}
@@ -69,7 +70,7 @@ export async function montar(contenedor) {
           <h2 class="metrica__titulo">Últimos ayunos</h2>
           <ul class="lista-simple">${historial.map(a => {
             const p = progresoAyuno(a);
-            return `<li><span>${p.cumplido ? '✅' : '⏸️'} ${esc(new Date(a.inicio).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' }))}</span>
+            return `<li><span>${ico(p.cumplido ? 'check' : 'pausa')} ${esc(new Date(a.inicio).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' }))}</span>
               <b>${reloj(p.horas).slice(0, 5)} h de ${a.meta_h}</b></li>`;
           }).join('')}</ul></div>` : ''}
       </section>`;
@@ -94,7 +95,7 @@ export async function montar(contenedor) {
     c.innerHTML = `
       <section class="reg ayuno">
         <header class="reg__top">
-          <a class="icono-btn" href="#/hoy" aria-label="Cerrar">✕</a>
+          <a class="icono-btn" href="#/hoy" aria-label="Cerrar">${ico('cruz')}</a>
           <h1 tabindex="-1">Estás en ayuno</h1>
         </header>
         <div class="ayuno__reloj">
@@ -139,7 +140,7 @@ export async function montar(contenedor) {
         c.querySelector('#estado').textContent = p.cumplido
           ? `¡Llegaste a las ${a.meta_h} horas! Podés cortar cuando quieras.`
           : 'Tomá agua, té o café sin azúcar. Si te sentís mal, cortá: no pasa nada.';
-        c.querySelector('#terminar').textContent = p.cumplido ? 'Terminar ayuno 🎉' : 'Terminar ayuno';
+        c.querySelector('#terminar').textContent = p.cumplido ? 'Terminar ayuno' : 'Terminar ayuno';
       }
     };
     tick();
@@ -156,7 +157,7 @@ export async function montar(contenedor) {
     c.querySelector('#terminar').onclick = async () => {
       const p = progresoAyuno(a);
       await terminarAyuno(a.id);
-      aviso(p.cumplido ? `¡Ayuno de ${a.meta_h} h completo! 🎉` : `Ayuno terminado: ${reloj(p.horas).slice(0, 5)} h. ¡Bien igual!`);
+      aviso(p.cumplido ? `¡Ayuno de ${a.meta_h} h completo!` : `Ayuno terminado: ${reloj(p.horas).slice(0, 5)} h. ¡Bien igual!`);
       location.hash = '#/hoy';
     };
     c.querySelector('#cancelar').onclick = async () => {

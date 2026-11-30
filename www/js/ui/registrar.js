@@ -8,6 +8,7 @@ import {
   todosLosAlimentos, alimentosPropios, obtenerAlimento, guardarAlimentoPropio,
   favoritos, alternarFavorito, recientes, guardarComida, obtenerComida, borrarComida, comidasDelDia, aprenderDeIA,
 } from '../registro.js';
+import { ico, comidaImg } from './iconos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n, d = 0) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: d });
@@ -50,7 +51,7 @@ export async function montar(c, params = new URLSearchParams()) {
   c.innerHTML = `
     <section class="reg">
       <header class="reg__top">
-        <a class="icono-btn" href="${volverHref(estado.fecha)}" aria-label="Cerrar">✕</a>
+        <a class="icono-btn" href="${volverHref(estado.fecha)}" aria-label="Cerrar">${ico('cruz')}</a>
         <h1 tabindex="-1">${estado.id ? 'Editar comida' : 'Agregar comida'}</h1>
       </header>
       <div class="reg__cuando">
@@ -62,7 +63,7 @@ export async function montar(c, params = new URLSearchParams()) {
         </div>
       </div>
       ${!estado.id && !desdeIA ? ayudanteHTML('chef', Math.random() < 0.5 ? 'saludo' : 'consejo', { tam: 'chico' }) : ''}
-      ${desdeIA ? '<p class="aviso-ia">✨ Revisá lo que encontró la IA: tocá cada alimento para corregir la cantidad o las calorías, o sacalo con ✕.</p>' : ''}
+      ${desdeIA ? '<p class="aviso-ia">Revisá lo que encontró la IA: tocá cada alimento para corregir la cantidad o las calorías, o sacalo con la cruz.</p>' : ''}
       <div class="reg__buscar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <label class="visualmente-oculto" for="q">Buscar un alimento</label>
@@ -74,8 +75,8 @@ export async function montar(c, params = new URLSearchParams()) {
       </div>
       <div id="lista" class="reg__lista" aria-live="polite"></div>
       <div class="reg__extras">
-        <button class="btn btn--secundario" data-abrir="rapido">⚡ Registro rápido (solo calorías)</button>
-        <button class="btn btn--secundario" data-abrir="nuevo">✏️ Crear un alimento</button>
+        <button class="btn btn--secundario" data-abrir="rapido">${ico('rayo')} Registro rápido (solo calorías)</button>
+        <button class="btn btn--secundario" data-abrir="nuevo">${ico('lapiz')} Crear un alimento</button>
       </div>
     </section>
     <div class="carrito" id="carrito" hidden></div>
@@ -87,10 +88,10 @@ export async function montar(c, params = new URLSearchParams()) {
   // --- Cuándo ---
   function pintarCuando() {
     $('.reg__momentos').innerHTML = MOMENTOS.map(m =>
-      `<button class="chip chip--opcion" role="radio" aria-checked="${m.id === estado.momento}" data-momento="${m.id}">${m.emoji} ${m.nombre}</button>`).join('');
+      `<button class="chip chip--opcion" role="radio" aria-checked="${m.id === estado.momento}" data-momento="${m.id}"><img class="ico" src="img/iconos/${m.icono}.webp" alt=""> ${m.nombre}</button>`).join('');
     const etiquetaDia = estado.fecha === fechaHoy() ? 'Hoy'
       : new Date(estado.fecha + 'T12:00').toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' });
-    $('#btn-cuando').innerHTML = `🕒 ${esc(etiquetaDia)} a las ${esc(estado.hora)} <span class="suave">· cambiar</span>`;
+    $('#btn-cuando').innerHTML = `${ico('reloj')} ${esc(etiquetaDia)} a las ${esc(estado.hora)} <span class="suave">· cambiar</span>`;
     $('#in-fecha').value = estado.fecha;
     $('#in-hora').value = estado.hora;
   }
@@ -124,7 +125,7 @@ export async function montar(c, params = new URLSearchParams()) {
       const guardados = (await Promise.all([...favs].map(obtenerAlimento))).filter(Boolean);
       const vistos = new Set();
       filas = [...propios, ...guardados].filter(a => !vistos.has(a.id) && vistos.add(a.id));
-      vacio = 'Acá van tus alimentos creados y los que guardes con 🔖. Todavía no hay ninguno.';
+      vacio = 'Acá van tus alimentos creados y los que guardes con el marcador. Todavía no hay ninguno.';
     } else {
       filas = await recientes();
       vacio = 'Lo que anotes va a aparecer acá para repetirlo en un toque. Empezá buscando arriba.';
@@ -137,13 +138,13 @@ export async function montar(c, params = new URLSearchParams()) {
   function botonIA(q) {
     const p = new URLSearchParams({ modo: 'texto', q });
     if (estado.fecha !== fechaHoy()) p.set('fecha', estado.fecha);
-    return `<a class="btn btn--secundario reg__ia" href="#/ia?${p}">✨ Calcular “${esc(q)}” con la IA</a>`;
+    return `<a class="btn btn--secundario reg__ia" href="#/ia?${p}">${ico('chispa')} Calcular “${esc(q)}” con la IA</a>`;
   }
   function htmlFila(a) {
     const it = calcularItem(a, { cantidad: 1 });
     return `<li class="fila">
       <button class="fila__principal" data-ver="${esc(a.id)}">
-        <span class="fila__emoji" aria-hidden="true">${a.emoji || '🍽️'}</span>
+        <span class="fila__emoji" aria-hidden="true">${comidaImg(a.emoji)}</span>
         <span class="fila__texto"><b>${esc(a.nombre)}${a.propio ? ' <span class="etiqueta etiqueta--suave">tuyo</span>' : ''}</b>
           <small>1 ${esc(it.porcion)} (${num(it.g)} g) · ${num(it.kcal)} kcal</small></span>
       </button>
@@ -186,10 +187,10 @@ export async function montar(c, params = new URLSearchParams()) {
     car.innerHTML = `
       ${estado.items.length ? `<ul class="carrito__items">${estado.items.map((it, k) => `
         <li><button class="carrito__item" data-editar-item="${k}">
-            <span aria-hidden="true">${it.emoji}</span>
+            ${comidaImg(it.emoji, 32)}
             <span class="carrito__nombre">${esc(it.nombre)} <small>${esc(textoCantidad(it))}</small></span>
             <b>${num(it.kcal)}</b></button>
-          <button class="icono-btn icono-btn--chico" data-quitar="${k}" aria-label="Quitar ${esc(it.nombre)}">✕</button></li>`).join('')}
+          <button class="icono-btn icono-btn--chico" data-quitar="${k}" aria-label="Quitar ${esc(it.nombre)}">${ico('cruz')}</button></li>`).join('')}
       </ul>` : '<p class="suave" style="text-align:center">La comida quedó vacía.</p>'}
       <div class="carrito__acciones">
         ${estado.id ? '<button class="btn btn--fantasma btn--peligro" data-accion="borrar">Borrar comida</button>' : ''}
@@ -264,13 +265,13 @@ export async function montar(c, params = new URLSearchParams()) {
       hoja.innerHTML = `
         <div class="hoja">
           <div class="hoja__barra">
-            <button class="icono-btn" data-h="fav" aria-pressed="${fav}" aria-label="${fav ? 'Quitar de Mis comidas' : 'Guardar en Mis comidas'}">${fav ? '🔖' : '📑'}</button>
-            <button class="icono-btn" data-h="cerrar" aria-label="Cerrar">✕</button>
+            <button class="icono-btn" data-h="fav" aria-pressed="${fav}" aria-label="${fav ? 'Quitar de Mis comidas' : 'Guardar en Mis comidas'}">${ico(fav ? 'marcado' : 'marcador')}</button>
+            <button class="icono-btn" data-h="cerrar" aria-label="Cerrar">${ico('cruz')}</button>
           </div>
-          <div class="hoja__emoji" aria-hidden="true">${a.emoji || '🍽️'}</div>
+          <div class="hoja__emoji" aria-hidden="true">${comidaImg(a.emoji, 96)}</div>
           <h2 id="hoja-titulo" class="hoja__titulo">${esc(a.nombre)}</h2>
           <div class="hoja__chips">
-            <span class="chip">🔥 ${num(it.kcal)} kcal</span>
+            <span class="chip">${num(it.kcal)} kcal</span>
             <span class="chip"><i class="punto" style="background:var(--macro-carb)"></i>C ${num(it.carb, 1)} g</span>
             <span class="chip"><i class="punto" style="background:var(--macro-grasa)"></i>G ${num(it.grasa, 1)} g</span>
             <span class="chip"><i class="punto" style="background:var(--macro-prot)"></i>P ${num(it.prot, 1)} g</span>
@@ -325,7 +326,7 @@ export async function montar(c, params = new URLSearchParams()) {
         // Actualiza solo los números, sin repintar el campo (para no perder el cursor).
         const it = calcularItem(a, s);
         const chips = hoja.querySelectorAll('.hoja__chips .chip');
-        chips[0].textContent = `🔥 ${num(it.kcal)} kcal`;
+        chips[0].textContent = `${num(it.kcal)} kcal`;
         [['carb', 'C'], ['grasa', 'G'], ['prot', 'P']].forEach(([k, l], j) => {
           chips[j + 1].lastChild.textContent = `${l} ${num(it[k], 1)} g`;
         });
@@ -341,7 +342,7 @@ export async function montar(c, params = new URLSearchParams()) {
     hoja.onclick = null; hoja.oninput = null;
     hoja.innerHTML = `
       <form class="hoja" method="dialog" id="f-rapido">
-        <div class="hoja__barra"><span></span><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">✕</button></div>
+        <div class="hoja__barra"><span></span><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">${ico('cruz')}</button></div>
         <h2 id="hoja-titulo" class="hoja__titulo">Registro rápido</h2>
         <p class="hoja__nota">Para cuando sabés las calorías (de un paquete o de un menú) y no querés buscar.</p>
         <label class="campo">Qué comiste <span class="suave">(opcional)</span>
@@ -375,7 +376,7 @@ export async function montar(c, params = new URLSearchParams()) {
     hoja.onclick = null; hoja.oninput = null;
     hoja.innerHTML = `
       <form class="hoja" id="f-nuevo">
-        <div class="hoja__barra"><span></span><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">✕</button></div>
+        <div class="hoja__barra"><span></span><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">${ico('cruz')}</button></div>
         <h2 id="hoja-titulo" class="hoja__titulo">Crear un alimento</h2>
         <p class="hoja__nota">Copiá los datos del paquete o de tu receta. Queda guardado en Mis comidas.</p>
         <label class="campo">Nombre<input class="campo-texto" name="nombre" maxlength="50" required placeholder="Ej.: Tarta de la abuela"></label>

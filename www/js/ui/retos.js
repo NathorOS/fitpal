@@ -4,6 +4,7 @@ import { LOGROS } from './logro.js';
 import { pjHTML } from './pj.js';
 import { calcularRetos, semanaDe } from '../retos.js';
 import { metaAgua, kcalExtraDelDia } from '../actividad.js';
+import { ico } from './iconos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 0 });
@@ -36,7 +37,7 @@ export async function montar(c) {
   const hechosSem = semanales.filter(r => r.hecho).length;
 
   const fila = r => `<li class="reto${r.hecho ? ' reto--hecho' : ''}">
-    <span class="reto__icono" aria-hidden="true">${r.hecho ? '✓' : r.emoji}</span>
+    <span class="reto__icono" aria-hidden="true">${r.hecho ? ico('check') : `<img src="img/insignias/reto-${r.id}.webp" alt="" width="36" height="36">`}</span>
     <div class="reto__texto">
       <b>${esc(r.titulo)}</b>
       <small>${esc(r.detalle ?? r.desc)}</small>
