@@ -14,6 +14,11 @@ import { ayunoEnCurso, progresoAyuno, reloj, metaAyunoPreferida, faseAyuno } fro
 import { puntajeDelDia, etiquetaPuntaje, misionesDelDia } from '../puntaje.js';
 import { confeti, contar } from './festejo.js';
 import { sonar } from './sonido.js';
+import { sincronizarMisiones } from '../misiones.js';
+import { consejoDeHoy, diaSalud } from '../salud.js';
+import { datosSemana, diasDeSemana, resumenSemana, balance } from '../semana.js';
+import { planActual, planDe, totalSesiones } from '../planes.js';
+import { ico } from './iconos.js';
 import { liquido, necesitaPermiso, pedirPermiso, inclinacion } from './liquido.js';
 import { racha } from '../estadisticas.js';
 import { revisarMeta, aplicarAjuste, posponerAjuste } from '../adaptativo.js';
@@ -63,6 +68,10 @@ export async function montar(c, params = new URLSearchParams()) {
   // Entrenador con IA: el consejo del día (se pide una vez por día; mientras tanto, un texto fijo)
   const conClave = esHoy && Boolean(await obtenerClave());
   const consejo = conClave ? await consejoGuardado() : null;
+
+  // Atajos: chequeo, semana y plan (y se anotan las misiones del pueblo cumplidas)
+  if (esHoy) await sincronizarMisiones().catch(err => console.warn('Misiones', err));
+  const atajos = esHoy ? await datosAtajos(hoyStr) : null;
 
   // El personaje: etapa, limpieza, pose y lo que dice (docs/personaje/ENCARGO-PERSONAJE.md y FRASES.md)
   const datos = await leerDatos();
@@ -138,7 +147,7 @@ export async function montar(c, params = new URLSearchParams()) {
       <div class="hoy__escena hoy__escena--${momento} hoy__escena--${nivel}">
         <div class="escena-pj" aria-hidden="true">
           <img class="escena-pj__cuarto" data-fondo="img/cuarto/${archivoCuarto(est.limpieza, noche)}.webp" alt="">
-          ${est.premios.map(p => `<img class="escena-pj__obj escena-pj__premio" src="img/escena/${p.id}.webp" alt="" style="left:${p.x}%;top:${p.y}%;width:${p.w}%">`).join('')}
+          ${est.premios.map(p => `<img class="escena-pj__obj escena-pj__premio" src="img/${p.carpeta ?? 'escena'}/${p.id}.webp" alt="" style="left:${p.x}%;top:${p.y}%;width:${p.w}%">`).join('')}
           ${objetos.map((o, i) => `<img class="escena-pj__obj escena-pj__suelto" src="img/escena/${o}.webp" alt="" style="${i % 2 ? 'right' : 'left'}:${6 + (i >> 1) * 13}%">`).join('')}
           ${nivel === 'desastre' ? '<img class="efecto efecto--moscas" src="img/escena/mugre-moscas.webp" alt="">' : ''}
           ${est.limpieza < 20 ? '<img class="efecto efecto--olor" src="img/escena/mugre-olor.webp" alt="">' : ''}
@@ -252,6 +261,11 @@ export async function montar(c, params = new URLSearchParams()) {
           ${ayunoHTML(etapa, horasAyuno, metaH, Boolean(curso))}
         </div>
       </section>
+
+      ${atajos ? `<nav class="atajos" aria-label="Tu semana, salud y plan">
+        ${atajos.map(a => `<a class="atajo${a.destacado ? ' atajo--destacado' : ''}" href="${a.href}">
+          <span class="atajo__ico atajo__ico--${a.color}">${ico(a.icono)}</span><b>${a.nombre}</b><small>${esc(a.dato)}</small></a>`).join('')}
+      </nav>` : ''}
 
       ${meta ? `<section class="tarjeta tarjeta--misiones" aria-labelledby="t-puntaje">
         <details class="plegable" data-plegable="misiones"${abiertas ? ' open' : ''}>
@@ -456,6 +470,19 @@ const TEXTO_POSE = {
   contento: 'contento', fiaca: 'tirado de fiaca', empachado: 'empachado', entrenando: 'entrenando', festejando: 'festejando',
   durmiendo: 'durmiendo', triste: 'triste',
 };
+
+async function datosAtajos(hoyStr) {
+  const [dia, d, plan] = await Promise.all([diaSalud(hoyStr), datosSemana(), planActual()]);
+  const consejo = consejoDeHoy({ dia, sesiones: d.sesiones });
+  const { estrellas } = balance(resumenSemana(d, diasDeSemana()));
+  const p = planDe(plan?.plan);
+  const domingo = new Date().getDay() === 0;
+  return [
+    { href: '#/salud', icono: 'corazon', color: 'rojo', nombre: 'Chequeo', dato: dia ? consejo.titulo : '¿Cómo dormiste?', destacado: consejo.nivel === 'descanso' },
+    { href: '#/semana', icono: 'calendario', color: 'violeta', nombre: 'Mi semana', dato: domingo ? '¡Mirá cómo te fue!' : `${estrellas} de 5 estrellas`, destacado: domingo },
+    { href: '#/plan', icono: 'corredor', color: 'verde', nombre: 'Mi plan', dato: p ? `${plan.hechas.length} de ${totalSesiones(p)} sesiones` : 'Elegí una meta' },
+  ];
+}
 
 /** Frase del personaje para hoy: no repite en el día (se recuerdan las dichas en este teléfono). */
 function fraseDelDia(est, perfil, personalidad, hoyStr) {

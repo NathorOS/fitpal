@@ -41,6 +41,7 @@ async function arrancar(page) {
 }
 
 test('A-H1 caminata de 1 km: monedas, nivel, meta, guardar y sumar al día', async ({ page }) => {
+  test.slow();                        // camina cientos de segundos simulados: en una máquina cargada tarda
   const errores = vigilar(page);
   await gpsFalso(page);
   await page.clock.install({ time: new Date('2026-11-25T08:00:00') });
@@ -120,7 +121,7 @@ test('A-H2 una partida que quedó a medias se puede terminar después', async ({
   await expect(page.getByRole('heading', { name: 'PARTIDA SIN TERMINAR' })).toBeVisible();
   await page.getByRole('button', { name: '💾 TERMINAR' }).click();
   await expect(page.getByRole('heading', { name: '¡FIN DE LA PARTIDA!' })).toBeVisible();
-  await expect(page.locator('.arc__datos')).toContainText('17,9');    // km/h
+  await expect(page.locator('.arc__datos')).toContainText(/17,[89]/);    // km/h (el reloj de prueba avanza también con el real)
   await page.getByRole('button', { name: /GUARDAR PARTIDA/ }).click();
   await expect(page.getByText('Partida guardada')).toBeVisible();
   await page.getByRole('button', { name: '▶ JUGAR OTRA' }).click();

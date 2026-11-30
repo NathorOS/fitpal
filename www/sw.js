@@ -1,11 +1,11 @@
 // Subí este número cada vez que cambies archivos (nathorfit-v5, v6, ...)
-const CACHE = 'nathorfit-v27';
+const CACHE = 'nathorfit-v28';
 
 // "Cascarón" de la app. Las vistas de js/ui/ se cargan con import() dinámico,
 // así que TIENEN que estar acá o la app no abre en modo avión.
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest',
-  './css/tokens.css', './css/componentes.css', './css/estilos.css', './css/tema.css', './css/arcade.css',
+  './css/tokens.css', './css/componentes.css', './css/estilos.css', './css/tema.css', './css/arcade.css', './css/extras.css',
   './fonts/fredoka-latin.woff2', './fonts/nunito-sans-latin.woff2',
   './js/app.js', './js/db.js', './js/calculos.js', './js/objetivo.js',
   './js/registro.js', './js/datos/alimentos.js', './js/datos/alimentos-extra.js', './js/actividad.js', './js/estadisticas.js',
@@ -18,6 +18,8 @@ const ARCHIVOS = [
   './js/adaptativo.js', './js/sugerencias.js',
   './js/ui/hoy.js', './js/ui/registrar.js', './js/ui/entrenar.js',
   './js/ui/entrenador.js', './js/salida.js', './js/respaldo.js', './js/mapa.js', './js/sonido.js', './js/ui/salida.js', './js/pueblo.js', './js/ui/pueblo.js',
+  './js/ui/iconos.js', './js/ui/esfuerzo.js', './js/salud.js', './js/ui/salud.js', './js/semana.js', './js/ui/semana.js',
+  './js/misiones.js', './js/ui/album.js', './js/partido.js', './js/ui/partido.js', './js/planes.js', './js/ui/plan.js',
   './js/ui/progreso.js', './js/ui/perfil.js', './js/ui/onboarding.js',
   './js/escena.js', './js/marca.js', './js/personaje.js', './js/ui/rueda.js', './js/ui/imc.js', './js/ui/datos.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',

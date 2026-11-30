@@ -1,5 +1,6 @@
 // Entrenador con IA: rutina del día, qué cocino, cómo vengo y charla libre.
 // Parámetro: tab=rutina|cocinar|progreso|charla
+import { ico } from './iconos.js';
 import { obtener, hoy as fechaHoy } from '../db.js';
 import { ayudanteHTML, imgAyudante } from './ayudante.js';
 import { decir } from '../ayudantes.js';
@@ -45,7 +46,11 @@ export async function montar(contenedor, params = new URLSearchParams()) {
   const arcade = `<a class="arcade-banner" href="#/salida">
       <span class="arcade-banner__icono" aria-hidden="true">🕹️</span>
       <span><b>MODO ARCADE</b><small>Salí a caminar, correr o en bici con GPS: monedas, niveles y tu fantasma</small></span>
-      <span class="arcade-banner__start" aria-hidden="true">START ▶</span></a>`;
+      <span class="arcade-banner__start" aria-hidden="true">START ▶</span></a>
+    <div class="juegos">
+      <a class="juego-b" href="#/partido">${ico('pelota')}<b>MODO PARTIDO</b><small>Fútbol, pádel, básquet…</small></a>
+      <a class="juego-b" href="#/plan">${ico('corredor')}<b>PLANES</b><small>De cero a 5 km y más</small></a>
+    </div>`;
 
   if (!hayClave) {
     c.innerHTML = `<div class="pila">${cabecera('')}

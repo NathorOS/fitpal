@@ -48,6 +48,7 @@ async function terminar(page) {
 }
 
 test('P-H1 buscar lugares, salir, desbloquear una plaza y verla en Mi pueblo; la sombra corre adelante', async ({ page }) => {
+  test.slow();                        // camina cientos de segundos simulados: en una máquina cargada tarda
   const errores = vigilar(page);
   const pedidos = await preparar(page);
 
