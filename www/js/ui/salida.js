@@ -2,6 +2,7 @@
 // Vistas: lobby (elegir juego) → cuenta regresiva → partida → fin (guardar). Parámetro: ver=<id> para ver una partida.
 import { obtener } from '../db.js';
 import { imgAyudante } from './ayudante.js';
+import { verMovimiento } from './ver-movimiento.js';
 import { pesoActual } from '../objetivo.js';
 import { factorActividad } from '../actividad.js';
 import { crearMapa, puntoEnRuta } from '../mapa.js';
@@ -532,6 +533,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     if (a === 'guardar' && !guardadoId) {
       b.disabled = true;
       guardadoId = await guardarSalida(est, resumen);
+      verMovimiento();
       lista = await salidas();
       return pintar();
     }

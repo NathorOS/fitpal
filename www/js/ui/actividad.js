@@ -7,6 +7,7 @@ import {
   guardarActividad, actividadesDelDia, borrarActividad, pasosDelDia, guardarPasos,
 } from '../actividad.js';
 import { aviso } from './registrar.js';
+import { verMovimiento } from './ver-movimiento.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 0 });
@@ -114,9 +115,4 @@ export async function montar(contenedor, params = new URLSearchParams()) {
   function leer(sel) { return Math.round(Number(String(c.querySelector(sel)?.value ?? '').replace(/\./g, '').replace(',', '.')) || 0); }
 
   await pintar();
-}
-
-// Al volver a Hoy, queda abierta la figurita de Movimiento (para ver al personaje correr)
-function verMovimiento() {
-  try { sessionStorage.setItem('nathorfit-trio', 'act'); } catch { /* nada */ }
 }
