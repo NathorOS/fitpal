@@ -170,6 +170,13 @@ botón "MODO ARCADE" arriba del Entrenador; funciona **sin** clave de Gemini):
 - **Planes** (`planes.js`, `#/plan`): de cero a 5 km, caminar 45 min y pedalear 1 h; 3 sesiones por semana
   guiadas con voz (config `plan_actual` y `plan_en_curso`).
 
+**Compartir** (`compartir.js`, `ui/compartir.js`, `#/compartir`): imagen 1080×1350 con kilómetros, tiempo,
+cuadras y el recorrido sobre las calles (baldosas de OpenStreetMap con crédito). Por defecto no dibuja nada a
+menos de 200 m de cada salida y llegada; se puede destildar. Se comparte con el teléfono o se descarga.
+
+**Sin emojis a la vista:** íconos de `ui/iconos.js` (`ico`, `icoActividad`, `icoSesion`) y dibujos de comida
+(`comidaImg`). Los campos `emoji` de los datos quedan solo como clave interna.
+
 **Cuidado de los datos** (`respaldo.js`, BUG-011): al abrir se pide `navigator.storage.persist()` para que
 Chrome no borre IndexedDB por su cuenta; Perfil muestra si quedó protegido. Hoy pide guardar una copia
 (compartir a Drive, WhatsApp o mail) a los 2 días de empezar y después cada 7 (config `ultimo_respaldo`,

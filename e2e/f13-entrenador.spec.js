@@ -46,7 +46,7 @@ test('E-H1 rutina del día: la IA la arma, se filtra y se puede empezar', async 
   await page.getByRole('link', { name: /Tu entrenador/ }).click();
   await expect(page.getByText('Hoy meté 30 g de proteína en el almuerzo.')).toBeVisible();
   await sinViolaciones(page, 'entrenador');
-  await page.getByRole('button', { name: /Cansado/ }).click();
+  await page.getByRole('button', { name: 'Sin energía' }).click();
   await page.getByRole('button', { name: '15 min' }).click();
   await page.getByRole('button', { name: /Armar mi rutina/ }).click();
   await expect(page.getByRole('heading', { name: 'Piernas sin drama' })).toBeVisible();

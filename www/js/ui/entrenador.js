@@ -44,9 +44,9 @@ export async function montar(contenedor, params = new URLSearchParams()) {
   };
 
   const arcade = `<a class="arcade-banner" href="#/salida">
-      <span class="arcade-banner__icono" aria-hidden="true">🕹️</span>
+      ${ico('control', 'arcade-banner__icono')}
       <span><b>MODO ARCADE</b><small>Salí a caminar, correr o en bici con GPS: monedas, niveles y tu fantasma</small></span>
-      <span class="arcade-banner__start" aria-hidden="true">START ▶</span></a>
+      <span class="arcade-banner__start" aria-hidden="true">START</span></a>
     <div class="juegos">
       <a class="juego-b" href="#/partido">${ico('pelota')}<b>MODO PARTIDO</b><small>Fútbol, pádel, básquet…</small></a>
       <a class="juego-b" href="#/plan">${ico('corredor')}<b>PLANES</b><small>De cero a 5 km y más</small></a>
@@ -92,12 +92,12 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     const deHoy = r?.fecha === fechaHoy();
     const form = `<section class="tarjeta pila-chica">
       <h2 class="metrica__titulo">¿Cómo estás hoy?</h2>
-      ${opciones('animo', Object.entries(ANIMOS).map(([v, n]) => [v, { energia: '💪 Con pilas', normal: '🙂 Normal', cansado: '😮‍💨 Cansado', dolor: '🤕 Dolorido' }[v] ?? n]), st.animo, 'Cómo te sentís')}
+      ${opciones('animo', Object.entries(ANIMOS).map(([v, n]) => [v, { energia: 'Con pilas', normal: 'Normal', cansado: 'Sin energía', dolor: 'Con dolor' }[v] ?? n]), st.animo, 'Cómo te sentís')}
       <h2 class="metrica__titulo">¿Cuánto tiempo tenés?</h2>
       ${opciones('minutos', [[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 h']], st.minutos, 'Tiempo')}
       <label class="campo">Qué querés trabajar
         <select id="foco" class="campo-texto">${Object.entries(FOCOS).map(([v, n]) => `<option value="${v}" ${v === st.foco ? 'selected' : ''}>${n[0].toUpperCase() + n.slice(1)}</option>`).join('')}</select></label>
-      <button class="btn" data-a="rutina" ${st.ocupado ? 'disabled' : ''}>✨ ${deHoy ? 'Armar otra rutina' : 'Armar mi rutina de hoy'}</button>
+      <button class="btn" data-a="rutina" ${st.ocupado ? 'disabled' : ''}>${ico('chispa')} ${deHoy ? 'Armar otra rutina' : 'Armar mi rutina de hoy'}</button>
     </section>`;
     if (st.ocupado) return ocupado(`${nombre} está armando tu rutina…`) + form;
     if (!r) return form;
@@ -108,10 +108,10 @@ export async function montar(contenedor, params = new URLSearchParams()) {
       <ol class="coach__ejercicios">${r.ejercicios.map(x => {
         const e = ejercicio(x.id);
         const obj = x.objetivo.seg ? (x.objetivo.seg >= 120 ? `${Math.round(x.objetivo.seg / 60)} min` : `${x.objetivo.seg} s`) : `${x.objetivo.reps} reps`;
-        return `<li><span aria-hidden="true">${e?.emoji ?? '•'}</span><b>${esc(e?.nombre ?? x.id)}</b><small>${x.series > 1 ? `${x.series} × ` : ''}${obj}</small></li>`;
+        return `<li><span aria-hidden="true">${e ? `<img src="img/iconos/grupo-${e.grupo}.webp" alt="" width="28" height="28">` : '•'}</span><b>${esc(e?.nombre ?? x.id)}</b><small>${x.series > 1 ? `${x.series} × ` : ''}${obj}</small></li>`;
       }).join('')}</ol>
       <p class="suave">~${minutosEstimados(r)} min${r.consejo ? ` · ${esc(r.consejo)}` : ''}</p>
-      <a class="btn" href="#/sesion?rutina=ia">▶️ Empezar</a>
+      <a class="btn" href="#/sesion?rutina=ia">${ico('play')} Empezar</a>
     </section>${form}`;
   }
 
@@ -123,8 +123,8 @@ export async function montar(contenedor, params = new URLSearchParams()) {
         <textarea id="ingredientes" class="campo-texto campo-texto--area" maxlength="300" placeholder="Ej.: huevos, papa, media cebolla, queso cremoso, arroz">${esc(st.texto)}</textarea></label>
       ${st.foto ? `<img class="ia__foto ia__foto--chica" src="${st.foto.url}" alt="La foto de lo que tenés">` : ''}
       <div class="campos-2">
-        <label class="btn btn--secundario">📷 ${st.foto ? 'Otra foto' : 'Foto de la heladera'}<input type="file" accept="image/*" capture="environment" data-foto hidden></label>
-        <button class="btn" data-a="recetas" ${st.ocupado ? 'disabled' : ''}>✨ Proponeme</button>
+        <label class="btn btn--secundario">${ico('camara')} ${st.foto ? 'Otra foto' : 'Foto de la heladera'}<input type="file" accept="image/*" capture="environment" data-foto hidden></label>
+        <button class="btn" data-a="recetas" ${st.ocupado ? 'disabled' : ''}>${ico('chispa')} Proponeme</button>
       </div>
       <p class="hoja__nota">Las recetas entran en lo que te queda hoy. Si anotás una, la revisás antes de guardarla.</p>
     </section>`;
@@ -149,18 +149,18 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     const a = await analisisGuardado();
     if (!a) return `<section class="tarjeta pila-chica">
       <p>Miro tus últimas dos semanas (comidas, proteína, agua, pasos, entrenamientos y peso) y te digo qué ajustar.</p>
-      <button class="btn" data-a="analizar">✨ Analizar cómo vengo</button></section>`;
+      <button class="btn" data-a="analizar">${ico('chispa')} Analizar cómo vengo</button></section>`;
     const lista = (t, items, emoji) => items.length ? `<h3 class="metrica__titulo">${t}</h3><ul class="coach__lista">${items.map(s => `<li><span aria-hidden="true">${emoji}</span>${esc(s)}</li>`).join('')}</ul>` : '';
     return `<section class="tarjeta pila-chica">
       <small class="suave">${a.fecha === fechaHoy() ? 'Análisis de hoy' : `Análisis del ${esc(new Date(a.fecha + 'T12:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long' }))}`}</small>
       <h2>${esc(a.titulo)}</h2>
       <p>${esc(a.resumen)}</p>
-      ${lista('Bien', a.bien, '✅')}
-      ${lista('A mejorar', a.mejorar, '⚠️')}
+      ${lista('Bien', a.bien, ico('check'))}
+      ${lista('A mejorar', a.mejorar, ico('alerta'))}
     </section>
     ${a.plan.length ? `<section class="tarjeta pila-chica"><h2 class="metrica__titulo">Plan para esta semana</h2>
       <ol class="coach__plan">${a.plan.map(p => `<li><b>${esc(p.titulo)}</b><p>${esc(p.texto)}</p></li>`).join('')}</ol></section>` : ''}
-    <button class="btn btn--secundario" data-a="analizar-de-nuevo">🔄 Analizar de nuevo</button>`;
+    <button class="btn btn--secundario" data-a="analizar-de-nuevo">${ico('recargar')} Analizar de nuevo</button>`;
   }
 
   // --- Charla ---

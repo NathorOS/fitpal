@@ -6,6 +6,7 @@ import { GRUPOS } from '../datos/ejercicios.js';
 import {
   NIVELES, rutinasPara, minutosEstimados, ejercicio, sesionesEntreno, nivelPreferido, guardarNivel,
 } from '../entrenamiento.js';
+import { icoSesion } from './iconos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const EQUIPOS = [['ninguno', 'En casa'], ['mancuernas', 'Mancuernas'], ['gimnasio', 'Gimnasio']];
@@ -29,7 +30,7 @@ export async function montar(contenedor) {
             <p class="suave">Rutinas guiadas con descanso. Lo que quemás se suma a tu día.</p>
           </div>
           ${ayudanteHTML('entrenador', dicho, { tam: 'grande' })}
-          <a class="btn btn--secundario" href="#/entrenador">✨ Que del Giudice me arme una rutina</a>
+          <a class="btn btn--secundario" href="#/entrenador">Que del Giudice me arme una rutina</a>
         </div>
         <div class="campos-2">
           <a class="btn btn--secundario" href="#/plan">Planes con meta</a>
@@ -49,7 +50,7 @@ export async function montar(contenedor) {
           ${rutinas.map(r => {
             const grupos = [...new Set(r.ejercicios.map(x => GRUPOS[ejercicio(x.id).grupo]))].slice(0, 4).join(' · ');
             return `<li class="tarjeta rutina">
-              ${r.icono ? `<img class="rutina__emoji" src="img/iconos/${r.icono}.webp" alt="" width="48" height="48">` : `<span class="rutina__emoji" aria-hidden="true">${r.emoji}</span>`}
+              ${r.icono ? `<img class="rutina__emoji" src="img/iconos/${r.icono}.webp" alt="" width="48" height="48">` : `<img class="rutina__emoji" src="img/iconos/entrenar.webp" alt="" width="48" height="48">`}
               <div class="rutina__texto">
                 <b>${esc(r.nombre)}</b>
                 <small>${r.ejercicios.length} ejercicios · ~${minutosEstimados(r)} min</small>
@@ -62,7 +63,7 @@ export async function montar(contenedor) {
         ${historial.length ? `<section class="tarjeta">
           <h2 class="metrica__titulo">Últimos entrenamientos</h2>
           <ul class="lista-simple">${historial.map(h => `<li>
-            <span>${h.emoji} ${esc(h.nombre)} · ${esc(new Date(h.fecha + 'T12:00').toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' }))}</span>
+            <span>${icoSesion(h)} ${esc(h.nombre)} · ${esc(new Date(h.fecha + 'T12:00').toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' }))}</span>
             <b>${h.minutos} min · ${h.kcal} kcal</b></li>`).join('')}</ul>
         </section>` : ''}
         <p class="ayuda" style="padding:0 8px">Si sentís dolor (no cansancio), pará. Si tenés una lesión o una condición de salud, consultá antes con un profesional.</p>

@@ -9,6 +9,7 @@ import { elegirFrase, esPesado } from '../frases.js';
 import { obtenerComida, comidasDelDia, sumar, textoCantidad, MOMENTOS } from '../registro.js';
 import { actividadesDelDia, pasosDelDia, kcalExtraDelDia } from '../actividad.js';
 import { puntajeComida, etiquetaPuntaje, consejosComida } from '../puntaje.js';
+import { ico, comidaImg } from './iconos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n, d = 0) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: d });
@@ -82,16 +83,16 @@ export async function montar(c, params = new URLSearchParams()) {
       <div class="tarjeta">
         <div class="metrica__fila">
           <h2 class="metrica__titulo"><img class="ico" src="img/iconos/${m.icono}.webp" alt=""> ${esc(m.nombre)} · ${esc(comida.hora)}</h2>
-          <a class="chip" href="#/registrar?editar=${comida.id}">✏️ Editar</a>
+          <a class="chip" href="#/registrar?editar=${comida.id}">${ico('lapiz')} Editar</a>
         </div>
         ${typeof comida.foto === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(comida.foto)
           ? `<img class="resultado__foto" src="${esc(comida.foto)}" alt="Foto de tu comida" width="160" height="160">` : ''}
-        <ul class="lista-simple">${comida.items.map(it => `<li><span>${it.emoji} ${esc(it.nombre)} <small class="suave">${esc(textoCantidad(it))}</small></span><b>${num(it.kcal)} kcal</b></li>`).join('')}</ul>
+        <ul class="lista-simple">${comida.items.map(it => `<li><span>${comidaImg(it.emoji, 28)} ${esc(it.nombre)} <small class="suave">${esc(textoCantidad(it))}</small></span><b>${num(it.kcal)} kcal</b></li>`).join('')}</ul>
         <div class="hoja__chips" style="justify-content:flex-start;margin-top:8px">
           <span class="chip"><i class="punto" style="background:var(--macro-prot)"></i>Proteínas ${num(tot.prot)} g</span>
           <span class="chip"><i class="punto" style="background:var(--macro-carb)"></i>Carbos ${num(tot.carb)} g</span>
           <span class="chip"><i class="punto" style="background:var(--macro-grasa)"></i>Grasas ${num(tot.grasa)} g</span>
-          <span class="chip">🌾 Fibra ${num(tot.fibra)} g</span>
+          <span class="chip">Fibra ${num(tot.fibra)} g</span>
         </div>
       </div>
 
@@ -104,7 +105,7 @@ export async function montar(c, params = new URLSearchParams()) {
         <div class="puntaje__barra" role="img" aria-label="Puntaje ${puntaje} de 100">
           ${[0, 1, 2, 3, 4].map(k => `<span class="${puntaje >= (k + 1) * 20 ? 'lleno' : puntaje > k * 20 ? 'medio' : ''}"></span>`).join('')}
         </div>
-        <ul class="consejos">${consejos.map(t => `<li>💡 ${esc(t)}</li>`).join('')}</ul>
+        <ul class="consejos">${consejos.map(t => `<li>${ico('foco')} ${esc(t)}</li>`).join('')}</ul>
         <p class="hoja__nota" style="text-align:left">Es una guía orientativa: mira proteína, fibra, tamaño de la porción y grasas.</p>
       </div>` : ''}
 

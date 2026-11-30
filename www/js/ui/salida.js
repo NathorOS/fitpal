@@ -17,6 +17,7 @@ import {
   textoRitmo, textoTiempo, fraseVoz, sombraFantasma, salidas, guardarSalida, borrarSalida, guardarEnCurso, enCurso, borrarEnCurso,
   ajustes, guardarAjustes,
 } from '../salida.js';
+import { ico, icoActividad, icoSesion } from './iconos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n, d = 0) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: d, minimumFractionDigits: d });
@@ -106,7 +107,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     const masLejos = delModo.reduce((a, s) => Math.max(a, s.km ?? 0), 0);
     return `
       <header class="arc__top">
-        <a class="arc__x" href="#/entrenador" aria-label="Volver al Entrenador">✕</a>
+        <a class="arc__x" href="#/entrenador" aria-label="Volver al Entrenador">${ico('cruz')}</a>
         <span class="arc__marca">NATHOR ARCADE</span>
         <span class="arc__creditos" aria-hidden="true">P1</span>
       </header>
@@ -117,10 +118,10 @@ export async function montar(contenedor, params = new URLSearchParams()) {
       </div>
       ${pendiente ? `<section class="arc__panel arc__panel--alerta pila-chica" aria-labelledby="t-pend">
         <h2 id="t-pend">PARTIDA SIN TERMINAR</h2>
-        <p>${MODOS[pendiente.modo]?.emoji ?? ''} ${km2(pendiente.metros)} km · ${textoTiempo(pendiente.tiempoMs / 1000)} · ${num(pendiente.puntaje)} pts</p>
+        <p>${icoActividad(pendiente.modo)} ${km2(pendiente.metros)} km · ${textoTiempo(pendiente.tiempoMs / 1000)} · ${num(pendiente.puntaje)} pts</p>
         <div class="arc__fila">
-          <button class="arc__btn arc__btn--oro" data-a="seguir-pendiente">▶ SEGUIR</button>
-          <button class="arc__btn" data-a="cerrar-pendiente">💾 TERMINAR</button>
+          <button class="arc__btn arc__btn--oro" data-a="seguir-pendiente">${ico('play')} SEGUIR</button>
+          <button class="arc__btn" data-a="cerrar-pendiente">${ico('guardar')} TERMINAR</button>
           <button class="arc__btn arc__btn--fantasma" data-a="descartar-pendiente">DESCARTAR</button>
         </div>
       </section>` : ''}
@@ -128,18 +129,18 @@ export async function montar(contenedor, params = new URLSearchParams()) {
         <h2 id="t-juego">ELEGÍ TU JUEGO</h2>
         <div class="arc__modos" role="group" aria-label="Juego">
           ${Object.values(MODOS).map(x => `<button data-modo="${x.id}" aria-pressed="${x.id === aj.modo}">
-            <span class="arc__modo-emoji" aria-hidden="true">${x.emoji}</span>${x.nombre.toUpperCase()}</button>`).join('')}
+            ${icoActividad(x.id, 'arc__modo-ico')}${x.nombre.toUpperCase()}</button>`).join('')}
         </div>
         <h2 id="t-meta">META</h2>
         <div class="arc__metas" role="group" aria-labelledby="t-meta">
           ${m.metas.map(k => `<button data-meta="${k}" aria-pressed="${k === aj.metaKm}">${k ? `${k} KM` : 'LIBRE'}</button>`).join('')}
         </div>
         <div class="arc__fila arc__fila--ajustes">
-          <button class="arc__toggle" data-a="sonido" aria-pressed="${aj.sonido}">${aj.sonido ? '🔊' : '🔇'} SONIDO</button>
-          <button class="arc__toggle" data-a="voz" aria-pressed="${aj.voz}">${aj.voz ? '🗣️' : '🤐'} VOZ</button>
+          <button class="arc__toggle" data-a="sonido" aria-pressed="${aj.sonido}">${ico(aj.sonido ? 'sonido' : 'mudo')} SONIDO</button>
+          <button class="arc__toggle" data-a="voz" aria-pressed="${aj.voz}">${ico(aj.voz ? 'voz' : 'mudo')} VOZ</button>
         </div>
       </section>
-      <button class="arc__start" data-a="start">▶ START</button>
+      <button class="arc__start" data-a="start">${ico('play')} START</button>
       <p class="error arc__error" role="alert">${esc(error)}</p>
       ${htmlPuebloLobby()}
       <section class="arc__panel arc__panel--info pila-chica" aria-labelledby="t-rec">
@@ -149,7 +150,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
           <div><dt>MÁS LEJOS</dt><dd>${num(masLejos, 2)} km</dd></div>
           <div><dt>PARTIDAS</dt><dd>${delModo.length}</dd></div>
         </dl>` : '<p>Todavía no jugaste. ¡Tu primera partida pone los récords!</p>'}
-        <p class="arc__fantasma-info"><span aria-hidden="true">👻</span> ${fantasma
+        <p class="arc__fantasma-info">${ico('fantasma')} ${fantasma
           ? `Vas a correr contra tu fantasma: tu salida más rápida desde donde arranques. Si ahí no tenés ninguna, corre tu récord (${num(fantasma.km, 2)} km a ${aj.modo === 'bici' ? `${num(fantasma.kmh, 1)} km/h` : `${textoRitmo(fantasma.ritmo)} /km`}).`
           : 'Jugá una partida de 500 m o más y la próxima vez vas a competir contra tu fantasma.'}</p>
       </section>
@@ -157,14 +158,14 @@ export async function montar(contenedor, params = new URLSearchParams()) {
         <h2 id="t-ult">ÚLTIMAS PARTIDAS</h2>
         <ul class="arc__lista">${lista.slice(0, 8).map(s => `<li>
           <a href="#/salida?ver=${s.id}" class="arc__partida">
-            <span class="arc__partida-emoji" aria-hidden="true">${s.emoji}</span>
+            <span class="arc__partida-emoji">${icoSesion(s)}</span>
             <span><b>${num(s.km, 2)} km</b> · ${textoTiempo(s.segMov)} · ${num(s.kcal)} kcal<br><small>${esc(fechaCorta(s.fecha))} · ${pad6(s.puntaje)} pts</small></span>
             ${estrellasHTML(s.estrellas ?? 0)}
           </a>
-          <button class="arc__borrar" data-borrar="${s.id}" aria-label="Borrar la partida del ${esc(fechaCorta(s.fecha))}">✕</button>
+          <button class="arc__borrar" data-borrar="${s.id}" aria-label="Borrar la partida del ${esc(fechaCorta(s.fecha))}">${ico('cruz')}</button>
         </li>`).join('')}</ul>
       </section>` : ''}
-      <p class="arc__nota">Tus recorridos quedan solo en tu teléfono. Mirá la calle, no la pantalla. Dejá la app abierta mientras jugás: si bloqueás la pantalla, el teléfono pausa el GPS. Para ahorrar batería usá el modo 🌙 bolsillo.</p>`;
+      <p class="arc__nota">Tus recorridos quedan solo en tu teléfono. Mirá la calle, no la pantalla. Dejá la app abierta mientras jugás: si bloqueás la pantalla, el teléfono pausa el GPS. Para ahorrar batería usá el modo bolsillo.</p>`;
   }
 
   function htmlPuebloLobby() {
@@ -193,9 +194,9 @@ export async function montar(contenedor, params = new URLSearchParams()) {
         <div class="arc__banner" id="banner" hidden></div>
       </div>
       <div class="arc__barras">
-        <div class="arc__barra"><span>🪙 PRÓXIMA MONEDA</span><div class="arc__pista"><i id="b-moneda"></i></div></div>
-        <div class="arc__barra"><span>⭐ NIVEL ${'<span id="b-nivel-n"></span>'}</span><div class="arc__pista arc__pista--neon"><i id="b-nivel"></i></div></div>
-        ${est.metaKm ? `<div class="arc__barra"><span>🏁 META ${est.metaKm} KM</span><div class="arc__pista arc__pista--rosa"><i id="b-meta"></i></div></div>` : ''}
+        <div class="arc__barra"><span>${ico('moneda')} PRÓXIMA MONEDA</span><div class="arc__pista"><i id="b-moneda"></i></div></div>
+        <div class="arc__barra"><span>${ico('estrella')} NIVEL ${'<span id="b-nivel-n"></span>'}</span><div class="arc__pista arc__pista--neon"><i id="b-nivel"></i></div></div>
+        ${est.metaKm ? `<div class="arc__barra"><span>${ico('bandera')} META ${est.metaKm} KM</span><div class="arc__pista arc__pista--rosa"><i id="b-meta"></i></div></div>` : ''}
       </div>
       <dl class="arc__datos">
         <div><dt>KM</dt><dd id="d-km">0,00</dd></div>
@@ -203,13 +204,13 @@ export async function montar(contenedor, params = new URLSearchParams()) {
         <div><dt>${est.modo === 'bici' ? 'KM/H' : 'RITMO /KM'}</dt><dd id="d-ritmo">--:--</dd></div>
         <div><dt>KCAL</dt><dd id="d-kcal">0</dd></div>
         <div><dt>${m.zancada ? 'PASOS' : 'MONEDAS'}</dt><dd id="d-pasos">0</dd></div>
-        <div><dt>👻 FANTASMA</dt><dd id="d-fantasma">${est.fantasma ? '0 m' : '—'}</dd></div>
+        <div><dt>${ico('fantasma')} FANTASMA</dt><dd id="d-fantasma">${est.fantasma ? '0 m' : '—'}</dd></div>
       </dl>
       <div class="arc__controles">
-        <button class="arc__btn" data-a="pausa" id="b-pausa">${est.pausaManual ? '▶ SEGUIR' : '⏸ PAUSA'}</button>
-        <button class="arc__btn" data-a="bolsillo" aria-label="Modo bolsillo: pantalla oscura para ahorrar batería">🌙</button>
-        <button class="arc__btn" data-a="silencio" aria-label="${aj.sonido ? 'Silenciar' : 'Activar sonido'}" aria-pressed="${!aj.sonido}">${aj.sonido ? '🔊' : '🔇'}</button>
-        <button class="arc__btn arc__btn--rojo" data-a="fin">⏹ FIN</button>
+        <button class="arc__btn" data-a="pausa" id="b-pausa">${botonPausa()}</button>
+        <button class="arc__btn" data-a="bolsillo" aria-label="Modo bolsillo: pantalla oscura para ahorrar batería">${ico('luna')}</button>
+        <button class="arc__btn" data-a="silencio" aria-label="${aj.sonido ? 'Silenciar' : 'Activar sonido'}" aria-pressed="${!aj.sonido}">${ico(aj.sonido ? 'sonido' : 'mudo')}</button>
+        <button class="arc__btn arc__btn--rojo" data-a="fin">${ico('fin')} FIN</button>
       </div>
       <div class="arc__confirmar" id="confirmar" ${confirmando ? '' : 'hidden'} role="dialog" aria-modal="true" aria-labelledby="t-conf">
         <div class="arc__panel pila-chica"><h2 id="t-conf">¿TERMINAR LA PARTIDA?</h2>
@@ -223,6 +224,10 @@ export async function montar(contenedor, params = new URLSearchParams()) {
   }
 
   function fijar(id, texto) { const el = c.querySelector(id); if (el && el.textContent !== texto) el.textContent = texto; }
+  /** Como fijar(), pero para textos con ícono. */
+  const pintados = new WeakMap();
+  function pintarHTML(id, html) { const el = c.querySelector(id); if (el && pintados.get(el) !== html) { pintados.set(el, html); el.innerHTML = html; } }
+  const botonPausa = () => (est.pausaManual ? `${ico('play')} SEGUIR` : `${ico('pausa')} PAUSA`);
   function ancho(id, f) { const el = c.querySelector(id); if (el) el.style.width = `${Math.max(0, Math.min(1, f)) * 100}%`; }
 
   function actualizar() {
@@ -247,16 +252,16 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     ancho('#b-nivel', (est.metros % (m.nivelKm * 1000)) / (m.nivelKm * 1000));
     fijar('#b-nivel-n', String(est.nivel + 1));
     if (est.metaKm) ancho('#b-meta', est.metros / (est.metaKm * 1000));
-    fijar('#b-pausa', est.pausaManual ? '▶ SEGUIR' : '⏸ PAUSA');
+    pintarHTML('#b-pausa', botonPausa());
     fijar('#bo-km', `${km2(est.metros)} km`);
     fijar('#bo-tiempo', textoTiempo(est.tiempoMs / 1000));
 
     // Estado del GPS
-    const estado = est.pausaManual ? '⏸ EN PAUSA'
-      : ultimaSenal == null ? '📡 BUSCANDO SEÑAL GPS…'
-        : ultimaSenal > 35 ? '📡 SEÑAL DÉBIL… SALÍ A CIELO ABIERTO'
-          : est.pausaAuto ? '💤 PAUSA AUTOMÁTICA · MOVETE PARA SEGUIR' : '';
-    fijar('#h-estado', estado);
+    const estado = est.pausaManual ? `${ico('pausa')} EN PAUSA`
+      : ultimaSenal == null ? `${ico('senal')} BUSCANDO SEÑAL GPS…`
+        : ultimaSenal > 35 ? `${ico('senal')} SEÑAL DÉBIL… SALÍ A CIELO ABIERTO`
+          : est.pausaAuto ? `${ico('zzz')} PAUSA AUTOMÁTICA · MOVETE PARA SEGUIR` : '';
+    pintarHTML('#h-estado', estado);
     c.querySelector('#h-estado').hidden = !estado;
 
     // Desafío
@@ -266,8 +271,8 @@ export async function montar(contenedor, params = new URLSearchParams()) {
       if (d) {
         const queda = Math.max(0, Math.ceil((d.hasta - Date.now()) / 1000));
         const avance = d.tipo === 'turbo' ? `${num(Math.min(d.meta, est.metros - d.desde))} / ${num(d.meta)} m`
-          : d.tipo === 'monedas' ? `${est.monedas - d.monedasDesde} / ${d.meta} 🪙` : 'NO TE FRENES';
-        fijar('#h-desafio', `⚡ ${d.titulo} ${avance} · ${queda} s`);
+          : d.tipo === 'monedas' ? `${est.monedas - d.monedasDesde} / ${d.meta} monedas` : 'NO TE FRENES';
+        pintarHTML('#h-desafio', `${ico('rayo')} ${d.titulo} ${avance} · ${queda} s`);
       }
     }
   }
@@ -332,8 +337,8 @@ export async function montar(contenedor, params = new URLSearchParams()) {
         case 'desafio': ruido('desafio'); banner(e.desafio.titulo, 'DESAFÍO RELÁMPAGO'); hablar(e); navigator.vibrate?.([60, 40, 60]); break;
         case 'desafio-logrado': ruido('logrado'); pop(`+${e.puntos}`, 'arc__pop--grande'); banner('¡DESAFÍO SUPERADO!', `+${e.puntos}`); hablar(e); break;
         case 'desafio-perdido': ruido('perdido'); banner('DESAFÍO PERDIDO', 'ya viene otro'); hablar(e); break;
-        case 'pasaste-fantasma': ruido('fantasma'); banner('¡PASASTE AL FANTASMA!', '👻'); hablar(e); break;
-        case 'te-paso-fantasma': banner('EL FANTASMA TE PASÓ', '👻'); hablar(e); break;
+        case 'pasaste-fantasma': ruido('fantasma'); banner('¡PASASTE AL FANTASMA!'); hablar(e); break;
+        case 'te-paso-fantasma': banner('EL FANTASMA TE PASÓ'); hablar(e); break;
         case 'combo-perdido': ruido('perdido'); pop('COMBO x1', 'arc__pop--rosa'); hablar(e); break;
         case 'pausa-auto': ruido('pausa'); break;
         case 'senal-mala': hablar(e); break;
@@ -421,7 +426,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     const m = MODOS[seguir?.modo ?? aj.modo];
     vista = 'cuenta';
     c.innerHTML = `<div class="arc__cuenta" role="status" aria-live="assertive">
-      <p>${m.emoji} ${m.nombre.toUpperCase()}${aj.metaKm && !seguir ? ` · META ${aj.metaKm} KM` : ''}</p><b id="cuenta">3</b>
+      <p>${icoActividad(m.id)} ${m.nombre.toUpperCase()}${aj.metaKm && !seguir ? ` · META ${aj.metaKm} KM` : ''}</p><b id="cuenta">3</b>
       <small>Buscando tu ubicación…</small></div>`;
     for (const n of ['3', '2', '1']) {
       fijar('#cuenta', n);
@@ -482,17 +487,17 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     const corto = r.metros < 20;
     return `
       <header class="arc__top">
-        <a class="arc__x" href="#/salida" aria-label="Volver al lobby">✕</a>
+        <a class="arc__x" href="#/salida" aria-label="Volver al lobby">${ico('cruz')}</a>
         <span class="arc__marca">${soloVer ? esc(fechaCorta(fila.fecha)).toUpperCase() : 'NATHOR ARCADE'}</span>
-        <span class="arc__creditos" aria-hidden="true">${m.emoji}</span>
+        <span class="arc__creditos">${icoActividad(m.id)}</span>
       </header>
       <div class="arc__fin pila-chica">
         ${soloVer ? '' : `<div class="arc__pj arc__pj--fin">${imgAyudante('entrenador', corto || !r.estrellas ? 'decepcionado' : r.estrellas >= 2 ? 'festejando' : 'aplaudiendo')}</div>`}
         <h1 tabindex="-1">${soloVer ? `${m.nombre.toUpperCase()} · ${num(r.km, 2)} KM` : corto ? 'CASI NI TE MOVISTE' : '¡FIN DE LA PARTIDA!'}</h1>
         ${estrellasHTML(r.estrellas)}
         <p class="arc__puntaje-final"><small>PUNTAJE</small><b>${pad6(r.puntaje)}</b></p>
-        ${r.records?.length && !soloVer ? `<div class="arc__records-nuevos">${r.records.map(x => `<span>🏆 ¡NUEVO RÉCORD DE ${RECORD[x]}!</span>`).join('')}</div>` : ''}
-        ${!soloVer && r.metaKm ? `<p class="arc__neon">${r.metaLograda ? `🏁 Meta de ${r.metaKm} km cumplida` : `🏁 Meta de ${r.metaKm} km: llegaste al ${num(Math.min(99, r.km / r.metaKm * 100))} %`}</p>` : ''}
+        ${r.records?.length && !soloVer ? `<div class="arc__records-nuevos">${r.records.map(x => `<span>${ico('trofeo')} ¡NUEVO RÉCORD DE ${RECORD[x]}!</span>`).join('')}</div>` : ''}
+        ${!soloVer && r.metaKm ? `<p class="arc__neon">${r.metaLograda ? `${ico('bandera')} Meta de ${r.metaKm} km cumplida` : `${ico('bandera')} Meta de ${r.metaKm} km: llegaste al ${num(Math.min(99, r.km / r.metaKm * 100))} %`}</p>` : ''}
       </div>
       ${r.rutaLarga ? '<div class="arc__mapa arc__mapa--fin" id="mapa"></div>' : ''}
       <dl class="arc__datos">
@@ -503,20 +508,20 @@ export async function montar(contenedor, params = new URLSearchParams()) {
         <div><dt>${m.zancada ? 'PASOS ≈' : 'MONEDAS'}</dt><dd>${m.zancada ? num(r.pasos) : r.monedas}</dd></div>
         <div><dt>${soloVer ? 'MONEDAS' : 'DESAFÍOS'}</dt><dd>${soloVer ? r.monedas : `${r.desafios}/${r.desafiosTotal}`}</dd></div>
       </dl>
-      ${r.fantasma && !soloVer ? `<p class="arc__panel arc__fantasma-final">👻 ${r.fantasma.ganaste ? `¡Le ganaste a tu fantasma por ${num(r.fantasma.diferencia)} m!` : `Tu fantasma te ganó por ${num(-r.fantasma.diferencia)} m. ¡La revancha!`}</p>` : ''}
+      ${r.fantasma && !soloVer ? `<p class="arc__panel arc__fantasma-final">${ico('fantasma')} ${r.fantasma.ganaste ? `¡Le ganaste a tu fantasma por ${num(r.fantasma.diferencia)} m!` : `Tu fantasma te ganó por ${num(-r.fantasma.diferencia)} m. ¡La revancha!`}</p>` : ''}
       ${!soloVer && !corto && nuevas ? `<p class="arc__panel arc__pueblo-final"><b>+${num(nuevas)} ${nuevas === 1 ? 'CUADRA' : 'CUADRAS'} PARA TU PUEBLO</b>
         ${recienAbiertos.length ? `<small>Desbloqueaste: ${esc(recienAbiertos.slice(0, 4).join(', '))}${recienAbiertos.length > 4 ? ` y ${recienAbiertos.length - 4} más` : ''}</small>` : ''}
         <small>Se ${nuevas === 1 ? 'guarda' : 'guardan'} junto con la partida.</small></p>` : ''}
-      ${soloVer ? `<div class="arc__fila"><a class="arc__btn arc__btn--oro" href="#/salida">VOLVER</a></div>`
-        : guardadoId ? `<div class="arc__panel pila-chica"><p class="arc__neon" role="status">💾 ¡Partida guardada! Sumaste ${num(sumaHoy)} kcal a tu día.</p>
+      ${soloVer ? `<div class="arc__fila"><a class="arc__btn arc__btn--oro" href="#/salida">VOLVER</a><a class="arc__btn" href="#/compartir?salida=${fila.id}">COMPARTIR</a></div>`
+        : guardadoId ? `<div class="arc__panel pila-chica"><p class="arc__neon" role="status">¡Partida guardada! Sumaste ${num(sumaHoy)} kcal a tu día.</p>
             ${misionesHechas.map(x => `<p class="arc__oro">¡Misión cumplida! ${esc(x.titulo)}</p>`).join('')}
             ${cosasGanadas.map(x => `<p class="arc__premio"><img src="img/${x.carpeta}/${x.id}.webp" alt="" width="56" height="56"><span>Nuevo para tu cuarto: <b>${esc(x.nombre)}</b></span></p>`).join('')}
             ${esfuerzoHTML(guardadoId, est?.esfuerzo)}
             <a class="arc__btn" href="#/compartir?salida=${guardadoId}">Compartir esta salida</a>
-            <div class="arc__fila"><button class="arc__btn arc__btn--oro" data-a="otra">▶ JUGAR OTRA</button><a class="arc__btn" href="#/hoy">VER MI DÍA</a></div></div>`
+            <div class="arc__fila"><button class="arc__btn arc__btn--oro" data-a="otra">${ico('play')} JUGAR OTRA</button><a class="arc__btn" href="#/hoy">VER MI DÍA</a></div></div>`
           : corto ? `<p>No llegaste a moverte 20 metros, así que no hay nada para guardar.</p>
             <div class="arc__fila"><button class="arc__btn arc__btn--oro" data-a="descartar">VOLVER</button></div>`
-            : `<div class="arc__fila"><button class="arc__btn arc__btn--oro" data-a="guardar">💾 GUARDAR PARTIDA</button>
+            : `<div class="arc__fila"><button class="arc__btn arc__btn--oro" data-a="guardar">${ico('guardar')} GUARDAR PARTIDA</button>
               <button class="arc__btn arc__btn--fantasma" data-a="descartar">DESCARTAR</button></div>
               <p class="arc__nota">Al guardarla suma ${num(sumaHoy)} kcal a lo que podés comer hoy${m.zancada ? '. Los pasos son estimados con tu altura' : ''}.</p>`}`;
   }
@@ -607,7 +612,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     }
     if (a === 'silencio') {
       aj = { ...aj, sonido: !aj.sonido }; guardarAjustes(aj);
-      b.textContent = aj.sonido ? '🔊' : '🔇';
+      b.innerHTML = ico(aj.sonido ? 'sonido' : 'mudo');
       b.setAttribute('aria-pressed', String(!aj.sonido));
       b.setAttribute('aria-label', aj.sonido ? 'Silenciar' : 'Activar sonido');
       return;

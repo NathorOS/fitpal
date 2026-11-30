@@ -40,7 +40,7 @@ export function sugerencias({ quedan, protFalta = 0, hora, kg = 70, comidasHoy =
     const porMin = kcalActividad(caminar.met, kg, 60) / 60;
     const min = Math.min(60, Math.max(15, Math.round(-quedan / porMin / 5) * 5));
     out.push({
-      emoji: '🚶', texto: `Si tenés ganas, una caminata de ${min} minutos suma unas ${n(porMin * min)} kcal. Y si no, mañana seguimos: cuenta la semana.`,
+      icono: 'actividad', texto: `Si tenés ganas, una caminata de ${min} minutos suma unas ${n(porMin * min)} kcal. Y si no, mañana seguimos: cuenta la semana.`,
       accion: { texto: 'Anotar caminata', href: '#/actividad' },
     });
     return out;
@@ -53,17 +53,17 @@ export function sugerencias({ quedan, protFalta = 0, hora, kg = 70, comidasHoy =
       .sort((a, b) => (protFalta > 20 ? b.prot - a.prot : b.kcal - a.kcal));
     const idea = opciones[0] ?? IDEAS.map(i => ({ ...i, ...totalIdea(i) })).filter(i => i.kcal <= quedan).sort((a, b) => b.kcal - a.kcal)[0];
     if (idea) out.push({
-      emoji: '🍽️', texto: `Te quedan ${n(quedan)} kcal. Una idea: ${idea.nombre.toLowerCase()} (~${n(idea.kcal)} kcal, ${idea.prot} g de proteína).`,
+      icono: 'almuerzo', texto: `Te quedan ${n(quedan)} kcal. Una idea: ${idea.nombre.toLowerCase()} (~${n(idea.kcal)} kcal, ${idea.prot} g de proteína).`,
       accion: { texto: 'Buscar', href: `#/registrar?q=${encodeURIComponent(idea.nombre.split(' ')[0])}` },
     });
   }
 
   if (hora >= 15 && protFalta >= 30 && out.length < 2) {
-    out.push({ emoji: '💪', texto: `Te faltan ${protFalta} g de proteína. Suman fácil: huevo, pollo, atún, yogur, queso o legumbres.` });
+    out.push({ icono: 'proteina', texto: `Te faltan ${protFalta} g de proteína. Suman fácil: huevo, pollo, atún, yogur, queso o legumbres.` });
   }
 
   if (hora >= 18 && quedan > 0 && quedan < 150 && out.length < 2) {
-    out.push({ emoji: '🎯', texto: `¡Casi en tu meta! Te quedan ${n(quedan)} kcal: alcanza para una fruta o un yogur si tenés hambre.` });
+    out.push({ icono: 'meta', texto: `¡Casi en tu meta! Te quedan ${n(quedan)} kcal: alcanza para una fruta o un yogur si tenés hambre.` });
   }
   return out.slice(0, 2);
 }

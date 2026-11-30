@@ -11,6 +11,7 @@ import { rutinasPara, ejercicio, sugerir, ultimasMarcas, guardarSesion, kcalSesi
 import { aviso } from './registrar.js';
 import { verMovimiento } from './ver-movimiento.js';
 import { esfuerzoHTML, conectarEsfuerzo } from './esfuerzo.js';
+import { ico } from './iconos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n, d = 1) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: d });
@@ -54,7 +55,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
 
   function cabecera() {
     return `<header class="reg__top sesion__top">
-      <button class="icono-btn" data-a="salir" aria-label="Terminar el entrenamiento">✕</button>
+      <button class="icono-btn" data-a="salir" aria-label="Terminar el entrenamiento">${ico('cruz')}</button>
       <div class="sesion__avance">
         <small>${esc(rutina.nombre)} · ejercicio ${st.i + 1} de ${rutina.ejercicios.length}</small>
         <div class="macro__pista" role="progressbar" aria-label="Series hechas" aria-valuemin="0" aria-valuemax="${totalSeries}" aria-valuenow="${hechas()}">
@@ -74,17 +75,17 @@ export async function montar(contenedor, params = new URLSearchParams()) {
       <section class="reg sesion">
         ${cabecera()}
         <div class="sesion__ej">
-          <span class="hoja__emoji" aria-hidden="true">${e.emoji}</span>
+          <img class="sesion__dibujo" src="img/iconos/grupo-${e.grupo}.webp" alt="" width="96" height="96">
           <h1 tabindex="-1">${esc(e.nombre)}</h1>
           <span class="chip">${GRUPOS[e.grupo]}</span>
           <p class="sesion__indic">${esc(e.indicaciones)}</p>
         </div>
         ${ayudanteHTML('entrenador', dicho(`serie|${st.i}|${st.serie}`, 'serie'), { tam: 'chico' })}
         <p class="sesion__serie">Serie ${st.serie} de ${x.series}</p>
-        ${st.sug.subio && st.serie === 1 ? `<p class="sesion__sube">⬆️ La vez pasada completaste todo: hoy subimos un poco.</p>` : ''}
+        ${st.sug.subio && st.serie === 1 ? `<p class="sesion__sube">↑ La vez pasada completaste todo: hoy subimos un poco.</p>` : ''}
         ${tiempo ? `
           <div class="sesion__reloj" role="timer" aria-live="off"><span id="cuenta">${mmss(st.restan)}</span></div>
-          <button class="btn btn--secundario" data-a="reloj">${st.corriendo ? '⏸ Pausar' : st.restan < st.valor ? '▶ Seguir' : '▶ Empezar'}</button>`
+          <button class="btn btn--secundario" data-a="reloj">${st.corriendo ? `${ico('pausa')} Pausar` : `${ico('play')} ${st.restan < st.valor ? 'Seguir' : 'Empezar'}`}</button>`
         : `
           <div class="contador">
             <button class="icono-btn" data-a="reps-" aria-label="Una repetición menos">–</button>
@@ -105,7 +106,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
             </div>
             <button class="icono-btn" data-a="kg+" aria-label="Más ${num(pasoKg)} kg">+</button>
           </div>` : ''}
-        <button class="btn" data-a="hecha">✓ Serie hecha</button>
+        <button class="btn" data-a="hecha">${ico('check')} Serie hecha</button>
         <button class="btn btn--fantasma" data-a="saltar">Saltar este ejercicio</button>
       </section>`;
     c.querySelector('h1').focus({ preventScroll: true });
@@ -163,7 +164,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
           <button class="btn btn--secundario" data-a="mas15">+15 s</button>
           <button class="btn btn--secundario" data-a="fin-descanso">Saltar</button>
         </div>
-        <p class="sesion__sigue">Sigue: <b>${e.emoji} ${esc(e.nombre)}</b> · serie ${st.serie} de ${x.series}</p>
+        <p class="sesion__sigue">Sigue: <b>${esc(e.nombre)}</b> · serie ${st.serie} de ${x.series}</p>
       </section>`;
     c.querySelector('h1').focus({ preventScroll: true });
     let ult = performance.now();
@@ -203,15 +204,15 @@ export async function montar(contenedor, params = new URLSearchParams()) {
           </div>
           <p class="resumen-kcal">≈ <b>${kcal} kcal</b> quemadas · se suman <b class="acento-txt">${suma}</b> a tu día</p>
           ${proximas.length ? `<div class="tarjeta tarjeta--plana"><h2 class="metrica__titulo">La próxima vez</h2>
-            <ul class="lista-simple">${proximas.map(({ r, s }) => `<li><span>${ejercicio(r.id).emoji} ${esc(ejercicio(r.id).nombre)}</span>
-              <b>${s.kg ? `${num(s.kg)} kg` : s.seg ? `${s.seg} s` : `${s.reps} reps`} ⬆️</b></li>`).join('')}</ul></div>` : ''}`
+            <ul class="lista-simple">${proximas.map(({ r, s }) => `<li><span>${esc(ejercicio(r.id).nombre)}</span>
+              <b>${s.kg ? `${num(s.kg)} kg` : s.seg ? `${s.seg} s` : `${s.reps} reps`} ↑</b></li>`).join('')}</ul></div>` : ''}`
         : '<p class="ayuda" style="text-align:center">No se guardó nada porque no completaste ninguna serie.</p>'}
         ${st.idSesion ? `<div class="tarjeta tarjeta--plana">${esfuerzoHTML(st.idSesion, st.esfuerzo)}</div>` : ''}
         <a class="btn" href="#/hoy" data-a="listo">Listo</a>
       </section>`;
     c.querySelector('h1').focus({ preventScroll: true });
     if (hechos.length) setTimeout(() => confeti(c.querySelector('.ayu__img'), { cantidad: 32, alcance: 1.3 }), 300);
-    if (hechos.length) aviso(`💪 ${rutina.nombre}: ${minutos} min, +${suma} kcal a tu día.`);
+    if (hechos.length) aviso(`${rutina.nombre}: ${minutos} min, +${suma} kcal a tu día.`);
   }
 
   conectarEsfuerzo(c, (id, v) => { st.esfuerzo = v; });
@@ -235,7 +236,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
       case 'reloj':
         st.corriendo = !st.corriendo;
         if (st.corriendo) arrancarReloj(); else parar();
-        b.textContent = st.corriendo ? '⏸ Pausar' : '▶ Seguir';
+        b.innerHTML = st.corriendo ? `${ico('pausa')} Pausar` : `${ico('play')} Seguir`;
         break;
       case 'hecha': marcarSerie(); break;
       case 'saltar':

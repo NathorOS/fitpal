@@ -1,6 +1,7 @@
 // Fase 6 — Escanear el código de barras de un producto (o escribirlo a mano).
 // Usa la cámara con BarcodeDetector cuando el navegador lo tiene (Chrome en Android).
 import { buscarCodigo } from '../codigo.js';
+import { ico } from './iconos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -13,7 +14,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
   let stream = null, buscando = false;
 
   c.innerHTML = `<section class="reg">
-    <header class="reg__top"><a class="icono-btn" href="${volver}" aria-label="Cerrar">✕</a><h1 tabindex="-1">Código de barras</h1></header>
+    <header class="reg__top"><a class="icono-btn" href="${volver}" aria-label="Cerrar">${ico('cruz')}</a><h1 tabindex="-1">Código de barras</h1></header>
     ${conDetector ? `<div class="visor"><video playsinline muted aria-label="Cámara"></video><span class="visor__marco" aria-hidden="true"></span></div>
       <p class="ayuda" style="text-align:center">Apuntá al código del paquete.</p>`
       : '<p class="ayuda">Tu navegador no lee códigos con la cámara. Escribí los números que están debajo de las barras.</p>'}

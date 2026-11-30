@@ -12,6 +12,7 @@ import { htmlBarraImc } from './imc.js';
 import { logoHTML } from '../marca.js';
 import { EQUIPOS, EQUIPOS_AZAR } from '../personaje.js';
 import { restaurarArchivo } from '../respaldo.js';
+import { ico } from './iconos.js';
 
 const CLAVE_BORRADOR = 'nathorfit-onboarding';
 
@@ -30,10 +31,10 @@ export const PASOS = [
   { id: 'gato_personalidad', bloque: 1, tipo: 'opciones', campo: 'gato_personalidad', gato: 'feliz',
     pregunta: d => `¡${d.gato_nombre}, me encanta! ¿Cómo querés que te hable?`,
     opciones: [
-      { valor: 'carinoso', emoji: '🧡', icono: 'personalidad-carinoso', titulo: 'Cariñoso', sub: 'Te banco, pero te digo las cosas' },
-      { valor: 'directo', emoji: '🎯', icono: 'personalidad-directo', titulo: 'Directo', sub: 'Crudo y sin vueltas: si aflojás, te bardeo' },
-      { valor: 'divertido', emoji: '😜', icono: 'personalidad-divertido', titulo: 'Divertido', sub: 'Te gasto con humor, para que no sea un embole' },
-      { valor: 'tranqui', emoji: '🌿', icono: 'personalidad-tranqui', titulo: 'Tranqui', sub: 'Pocos avisos y menos presión' },
+      { valor: 'carinoso', icono: 'personalidad-carinoso', titulo: 'Cariñoso', sub: 'Te banco, pero te digo las cosas' },
+      { valor: 'directo', icono: 'personalidad-directo', titulo: 'Directo', sub: 'Crudo y sin vueltas: si aflojás, te bardeo' },
+      { valor: 'divertido', icono: 'personalidad-divertido', titulo: 'Divertido', sub: 'Te gasto con humor, para que no sea un embole' },
+      { valor: 'tranqui', icono: 'personalidad-tranqui', titulo: 'Tranqui', sub: 'Pocos avisos y menos presión' },
     ] },
 
   { id: 'equipo_futbol', bloque: 1, tipo: 'opciones', campo: 'equipo_futbol', gato: 'contento', equipos: true,
@@ -51,16 +52,16 @@ export const PASOS = [
   { id: 'objetivo', bloque: 2, tipo: 'opciones', campo: 'objetivo', gato: 'feliz',
     pregunta: d => `Un gusto, ${d.nombre}. ¿Qué querés lograr?`,
     opciones: [
-      { valor: 'bajar', emoji: '📉', icono: 'objetivo-bajar', titulo: 'Bajar de peso' },
-      { valor: 'mantener', emoji: '⚖️', icono: 'objetivo-mantener', titulo: 'Mantener mi peso', sub: 'y comer mejor' },
+      { valor: 'bajar', icono: 'objetivo-bajar', titulo: 'Bajar de peso' },
+      { valor: 'mantener', icono: 'objetivo-mantener', titulo: 'Mantener mi peso', sub: 'y comer mejor' },
     ] },
 
   { id: 'sexo', bloque: 2, tipo: 'opciones', campo: 'sexo', gato: 'normal',
     pregunta: () => '¿Cuál es tu sexo biológico?',
     ayuda: 'Lo uso solo para calcular cuánta energía gasta tu cuerpo.',
     opciones: [
-      { valor: 'f', emoji: '👩', titulo: 'Mujer' },
-      { valor: 'm', emoji: '👨', titulo: 'Hombre' },
+      { valor: 'f', titulo: 'Mujer' },
+      { valor: 'm', titulo: 'Hombre' },
     ] },
 
   { id: 'nacimiento', bloque: 2, tipo: 'fecha', campo: 'nacimiento', gato: 'normal',
@@ -88,10 +89,10 @@ export const PASOS = [
   { id: 'actividad', bloque: 3, tipo: 'opciones', campo: 'actividad', gato: 'saluda',
     pregunta: () => '¿Cuánto te movés en un día normal?',
     opciones: [
-      { valor: 'sedentario', emoji: '🛋️', icono: 'actividad-sedentario', titulo: 'Poco', sub: 'Trabajo sentado, casi sin ejercicio' },
-      { valor: 'ligero', emoji: '🚶', icono: 'actividad-ligero', titulo: 'Algo', sub: 'Caminatas o ejercicio 1 a 3 veces por semana' },
-      { valor: 'moderado', emoji: '🏃', icono: 'actividad-moderado', titulo: 'Bastante', sub: 'Ejercicio 3 a 5 veces por semana' },
-      { valor: 'alto', emoji: '🔥', icono: 'actividad-alto', titulo: 'Mucho', sub: 'Entreno fuerte casi todos los días o trabajo físico' },
+      { valor: 'sedentario', icono: 'actividad-sedentario', titulo: 'Poco', sub: 'Trabajo sentado, casi sin ejercicio' },
+      { valor: 'ligero', icono: 'actividad-ligero', titulo: 'Algo', sub: 'Caminatas o ejercicio 1 a 3 veces por semana' },
+      { valor: 'moderado', icono: 'actividad-moderado', titulo: 'Bastante', sub: 'Ejercicio 3 a 5 veces por semana' },
+      { valor: 'alto', icono: 'actividad-alto', titulo: 'Mucho', sub: 'Entreno fuerte casi todos los días o trabajo físico' },
     ] },
 
   { id: 'ritmo', bloque: 3, tipo: 'opciones', campo: 'ritmo_kg_sem', gato: 'normal', numerico: true,
@@ -99,18 +100,18 @@ export const PASOS = [
     pregunta: () => '¿A qué ritmo querés bajar?',
     ayuda: 'Más lento es más fácil de sostener. Lo podés cambiar cuando quieras.',
     opciones: [
-      { valor: 0.25, emoji: '🐢', icono: 'ritmo-025', titulo: 'Tranqui', sub: '0,25 kg por semana' },
-      { valor: 0.5, emoji: '🚲', icono: 'ritmo-05', titulo: 'Constante', sub: '0,5 kg por semana', recomendado: true },
-      { valor: 0.75, emoji: '🏃', icono: 'ritmo-075', titulo: 'Firme', sub: '0,75 kg por semana' },
-      { valor: 1, emoji: '🚀', icono: 'ritmo-1', titulo: 'Rápido', sub: '1 kg por semana' },
+      { valor: 0.25, icono: 'ritmo-025', titulo: 'Tranqui', sub: '0,25 kg por semana' },
+      { valor: 0.5, icono: 'ritmo-05', titulo: 'Constante', sub: '0,5 kg por semana', recomendado: true },
+      { valor: 0.75, icono: 'ritmo-075', titulo: 'Firme', sub: '0,75 kg por semana' },
+      { valor: 1, icono: 'ritmo-1', titulo: 'Rápido', sub: '1 kg por semana' },
     ] },
 
   { id: 'equipo', bloque: 3, tipo: 'opciones', campo: 'equipo', gato: 'feliz',
     pregunta: () => 'Para entrenar, ¿con qué contás?',
     opciones: [
-      { valor: 'ninguno', emoji: '🏠', icono: 'equipo-ninguno', titulo: 'Nada, entreno en casa' },
-      { valor: 'mancuernas', emoji: '🏋️', icono: 'equipo-mancuernas', titulo: 'Mancuernas o bandas' },
-      { valor: 'gimnasio', emoji: '🏟️', icono: 'equipo-gimnasio', titulo: 'Voy al gimnasio' },
+      { valor: 'ninguno', icono: 'equipo-ninguno', titulo: 'Nada, entreno en casa' },
+      { valor: 'mancuernas', icono: 'equipo-mancuernas', titulo: 'Mancuernas o bandas' },
+      { valor: 'gimnasio', icono: 'equipo-gimnasio', titulo: 'Voy al gimnasio' },
     ] },
 
   { id: 'salud', bloque: 3, tipo: 'salud', campo: 'acepto_aviso', gato: 'normal',
@@ -217,7 +218,7 @@ export async function montar(c) {
       const err = raiz.querySelector('[data-error-resp]');
       try {
         if (!(await restaurarArchivo(archivo, { reemplaza: false }))) return;
-        try { sessionStorage.removeItem(CLAVE_BORRADOR); sessionStorage.setItem('nathorfit-aviso', '✅ ¡Datos recuperados!'); } catch { /* nada */ }
+        try { sessionStorage.removeItem(CLAVE_BORRADOR); sessionStorage.setItem('nathorfit-aviso', '¡Datos recuperados!'); } catch { /* nada */ }
         location.hash = '#/hoy';
         location.reload();
       } catch (ex) {
@@ -347,7 +348,7 @@ function htmlBienvenida() {
     </div>
     <div class="ob__pie">
       <button class="btn" data-accion="seguir">Empezamos</button>
-      <label class="btn btn--secundario" style="margin-top:8px">📂 Tengo un respaldo: recuperar mis datos<input type="file" accept=".json,application/json" data-restaurar hidden></label>
+      <label class="btn btn--secundario" style="margin-top:8px">Tengo un respaldo: recuperar mis datos<input type="file" accept=".json,application/json" data-restaurar hidden></label>
       <p class="error" role="alert" data-error-resp></p>
       <p class="ayuda" style="text-align:center">Nathor Fit te orienta, pero no reemplaza a tu médico ni a tu nutricionista.</p>
     </div>`;
@@ -409,9 +410,9 @@ function htmlControl(paso, d, error) {
         const elegido = valor === o.valor;
         const tab = elegido || (valor == null && k === 0) ? 0 : -1;
         return `<button type="button" class="opcion" role="radio" aria-checked="${elegido}" tabindex="${tab}" data-valor="${o.valor}">
-          ${paso.equipos ? `<span class="opcion__pj" aria-hidden="true">${o.valor === 'azar' ? '<span class="emoji">🎲</span>' : pjHTML('contento', { etapa: 'e3', equipo: o.valor, titulo: '' })}</span>`
+          ${paso.equipos ? `<span class="opcion__pj" aria-hidden="true">${o.valor === 'azar' ? ico('dado', 'opcion__svg') : pjHTML('contento', { etapa: 'e3', equipo: o.valor, titulo: '' })}</span>`
             : o.icono ? `<img class="opcion__icono" src="img/iconos/${o.icono}.webp" alt="" width="44" height="44">`
-            : `<span class="emoji" aria-hidden="true">${o.emoji}</span>`}
+            : ''}
           <span>${esc(o.titulo)}${o.recomendado ? '<span class="etiqueta">Recomendado</span>' : ''}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span>
           ${extra[o.valor] ? `<span class="opcion__extra">${extra[o.valor]}</span>` : ''}
         </button>`;
@@ -533,7 +534,7 @@ function htmlPlan(d, plan) {
     </div>
     <p class="error" id="error-guardar" role="alert"></p>
     <div class="ob__pie" style="position:static">
-      <button class="btn" data-accion="arrancar">🤝 ¡Trato hecho, arrancamos!</button>
+      <button class="btn" data-accion="arrancar">¡Trato hecho, arrancamos!</button>
       <button class="btn btn--fantasma" data-accion="cambiar">Cambiar algo</button>
     </div>`;
 }

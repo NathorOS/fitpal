@@ -56,7 +56,7 @@ test('P-H2 respaldo: guardar, borrar todo y restaurar deja los datos como estaba
   await page.goto('/index.html#/perfil');
   await page.locator('input[data-restaurar]').setInputFiles(ruta);
   // La app recarga después de restaurar: se espera el aviso que muestra Hoy ya recargado.
-  await expect(page.getByText('✅ Respaldo restaurado.')).toBeVisible();
+  await expect(page.getByText('Respaldo restaurado.')).toBeVisible();
   const perfil = await db(page, 'obtener', 'perfil', 'main');
   expect(perfil.nombre).toBe('Prueba');
   expect(await db(page, 'todos', 'registro')).toHaveLength(1);

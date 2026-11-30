@@ -72,7 +72,7 @@ export async function montar(c, params = new URLSearchParams()) {
       </div>
 
       <div class="fichas">
-        <div class="ficha"><span class="ficha__num">🔥 ${laRacha}</span><span class="ficha__txt">${laRacha === 1 ? 'día seguido' : 'días seguidos'} anotando</span></div>
+        <div class="ficha"><span class="ficha__num"><img class="ico" src="img/iconos/calorias.webp" alt=""> ${laRacha}</span><span class="ficha__txt">${laRacha === 1 ? 'día seguido' : 'días seguidos'} anotando</span></div>
         <div class="ficha"><span class="ficha__num">${diasAnotados}/${n}</span><span class="ficha__txt">días con comidas anotadas</span></div>
       </div>
 
@@ -109,9 +109,9 @@ export async function montar(c, params = new URLSearchParams()) {
       </section>
 
       <div class="fichas">
-        <div class="ficha"><span class="ficha__num">💧 ${aguaProm.promedio != null ? num(aguaProm.promedio) : '–'}</span>
+        <div class="ficha"><span class="ficha__num"><img class="ico" src="img/iconos/agua.webp" alt=""> ${aguaProm.promedio != null ? num(aguaProm.promedio) : '–'}</span>
           <span class="ficha__txt">ml de agua por día · ${diasAgua} ${diasAgua === 1 ? 'día' : 'días'} en la meta</span></div>
-        <div class="ficha"><span class="ficha__num">🏃 ${num(minTot)}</span>
+        <div class="ficha"><span class="ficha__num"><img class="ico" src="img/iconos/actividad.webp" alt=""> ${num(minTot)}</span>
           <span class="ficha__txt">minutos de actividad · ${num(kcalTot)} kcal · ${diasActivos} ${diasActivos === 1 ? 'día' : 'días'}</span></div>
       </div>
 

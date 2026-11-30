@@ -8,6 +8,7 @@ import {
   EDAD_MINIMA, RITMOS,
 } from '../objetivo.js';
 import { aviso } from './registrar.js';
+import { ico } from './iconos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n, d = 0) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: d });
@@ -41,7 +42,7 @@ export async function montar(contenedor) {
   c.innerHTML = `
     <section class="reg datos">
       <header class="reg__top">
-        <a class="icono-btn" href="#/perfil" aria-label="Cerrar">✕</a>
+        <a class="icono-btn" href="#/perfil" aria-label="Cerrar">${ico('cruz')}</a>
         <h1 tabindex="-1">Tus datos</h1>
       </header>
 

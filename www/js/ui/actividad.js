@@ -8,6 +8,7 @@ import {
 } from '../actividad.js';
 import { aviso } from './registrar.js';
 import { verMovimiento } from './ver-movimiento.js';
+import { icoActividad, icoSesion, ico } from './iconos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 0 });
@@ -36,7 +37,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     c.innerHTML = `
       <section class="reg">
         <header class="reg__top">
-          <a class="icono-btn" href="${volver}" aria-label="Cerrar">✕</a>
+          <a class="icono-btn" href="${volver}" aria-label="Cerrar">${ico('cruz')}</a>
           <h1 tabindex="-1">Actividad</h1>
         </header>
         <div class="seg" role="group" aria-label="Qué anotar">
@@ -46,7 +47,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
         ${s.tab === 'actividad' ? `
           <div class="grilla-act" role="radiogroup" aria-label="Tipo de actividad">
             ${ACTIVIDADES.map(x => `<button class="act" role="radio" aria-checked="${x.id === s.actividad}" data-act="${x.id}">
-              <span aria-hidden="true">${x.emoji}</span>${esc(x.nombre)}</button>`).join('')}
+              ${icoActividad(x.id, 'act__ico')}${esc(x.nombre)}</button>`).join('')}
           </div>
           <div class="contador">
             <button class="icono-btn" data-min="-5" aria-label="Menos 5 minutos">–</button>
@@ -61,9 +62,9 @@ export async function montar(contenedor, params = new URLSearchParams()) {
           <button class="btn" id="guardar">Anotar ${esc(a.nombre.toLowerCase())}</button>
           ${hechas.length ? `<div class="tarjeta tarjeta--plana">
             <h2 class="metrica__titulo">Anotado ese día</h2>
-            <ul class="lista-simple">${hechas.map(h => `<li><span>${h.emoji} ${esc(h.nombre)} · ${h.minutos} min</span>
+            <ul class="lista-simple">${hechas.map(h => `<li><span>${icoSesion(h)} ${esc(h.nombre)} · ${h.minutos} min</span>
               <b>${num(h.kcal)} kcal</b>
-              <button class="icono-btn icono-btn--chico" data-borrar="${h.id}" aria-label="Borrar ${esc(h.nombre)}">✕</button></li>`).join('')}</ul>
+              <button class="icono-btn icono-btn--chico" data-borrar="${h.id}" aria-label="Borrar ${esc(h.nombre)}">${ico('cruz')}</button></li>`).join('')}</ul>
           </div>` : ''}`
         : `
           <p class="ayuda">Copialos de tu reloj o del contador del teléfono. Hasta ${num(PASOS_BASE)} pasos ya están dentro de tu meta; los que pasen de ahí suman.</p>
