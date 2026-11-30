@@ -14,6 +14,7 @@ import { ayunoEnCurso, progresoAyuno, reloj, metaAyunoPreferida, faseAyuno } fro
 import { puntajeDelDia, etiquetaPuntaje, misionesDelDia } from '../puntaje.js';
 import { confeti, contar } from './festejo.js';
 import { sonar } from './sonido.js';
+import { fotoDe } from '../fotos.js';
 import { sincronizarMisiones } from '../misiones.js';
 import { consejoDeHoy, diaSalud } from '../salud.js';
 import { datosSemana, diasDeSemana, resumenSemana, balance } from '../semana.js';
@@ -512,9 +513,12 @@ const esFoto = f => typeof f === 'string' && /^data:image\/(jpeg|png|webp);base6
 function htmlComida(com) {
   const m = MOMENTOS.find(x => x.id === com.momento) ?? MOMENTOS[0];
   const nombres = com.items.map(i => i.nombre).join(', ');
+  // Sin foto propia: la foto de lo más pesado en calorías que tenga una
+  const principal = [...com.items].sort((a, b) => (b.kcal || 0) - (a.kcal || 0)).map(i => fotoDe(i.nombre)).find(Boolean);
   return `<li><a class="comida" href="#/registrar?editar=${com.id}" aria-label="${esc(m.nombre)} ${esc(com.hora)}, ${num(com.kcal)} kcal. Editar">
     ${esFoto(com.foto) ? `<img class="comida__foto" src="${esc(com.foto)}" alt="" width="52" height="52">`
-      : `<span class="comida__emoji" aria-hidden="true"><img src="img/iconos/${m.icono}.webp" alt="" width="40" height="40"></span>`}
+      : principal ? `<img class="comida__foto" src="img/comidas/${principal}.webp" alt="" width="52" height="52">`
+        : `<span class="comida__emoji" aria-hidden="true"><img src="img/iconos/${m.icono}.webp" alt="" width="40" height="40"></span>`}
     <span class="comida__texto"><b>${esc(m.nombre)} <small>${esc(com.hora)}</small></b><small>${esc(nombres)}</small></span>
     <span class="comida__kcal">${num(com.kcal)}<small> kcal</small></span>
   </a></li>`;
@@ -535,15 +539,15 @@ function platoHTML(bocados, antes, kcal) {
   const vis = bocados.slice(-MAX), corrido = bocados.length - vis.length, n = vis.length;
   let ultimo = 0;
   const items = vis.map((b, j) => {
-    const r = n === 1 ? 0 : (n <= 3 ? 20 : n <= 6 ? 26 : 31) * Math.sqrt((j + 0.5) / n);
+    const r = n === 1 ? 0 : (n <= 3 ? 24 : n <= 6 ? 32 : 35) * Math.sqrt((j + 0.5) / n);
     const ang = j * 2.39996 - 1.2;
     const nuevo = corrido + j >= antes;
     const d = nuevo ? (corrido + j - antes) * 160 : 0;
     if (nuevo) ultimo = d;
-    return `<span class="plato__bocado${nuevo ? ' plato__bocado--cae' : ''}" style="left:${(50 + r * Math.cos(ang)).toFixed(1)}%;top:${(50 + r * Math.sin(ang)).toFixed(1)}%;--k:${(0.5 + ((j * 37) % 10) / 12).toFixed(2)};--d:${d}ms"><img src="img/${rutaComida(b.emoji)}.webp" alt=""></span>`;
+    return `<span class="plato__bocado${nuevo ? ' plato__bocado--cae' : ''}" style="left:${(50 + r * Math.cos(ang)).toFixed(1)}%;top:${(50 + r * Math.sin(ang)).toFixed(1)}%;--k:${(0.5 + ((j * 37) % 10) / 12).toFixed(2)};--d:${d}ms"><img${fotoDe(b.nombre) ? ' class="foto-comida"' : ''} src="img/${rutaComida(b.emoji, b.nombre)}.webp" alt=""></span>`;
   }).join('');
   const hayNuevo = bocados.length > antes;
-  return `<div class="plato${hayNuevo ? ' plato--golpe' : ''}${n ? '' : ' plato--vacio'}" style="--golpe:${ultimo + 480}ms;--tam:${n <= 3 ? 76 : n <= 6 ? 60 : 46}px" aria-hidden="true">
+  return `<div class="plato${hayNuevo ? ' plato--golpe' : ''}${n ? '' : ' plato--vacio'}" style="--golpe:${ultimo + 480}ms;--tam:${n <= 3 ? 90 : n <= 6 ? 74 : 54}px" aria-hidden="true">
     <div class="plato__loza">${items}</div>
     ${bocados.length > MAX ? `<span class="plato__mas">+${bocados.length - MAX}</span>` : ''}
     ${kcal ? `<span class="plato__total">${num(kcal)} kcal</span>` : ''}

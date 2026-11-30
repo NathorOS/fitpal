@@ -144,7 +144,7 @@ export async function montar(c, params = new URLSearchParams()) {
     const it = calcularItem(a, { cantidad: 1 });
     return `<li class="fila">
       <button class="fila__principal" data-ver="${esc(a.id)}">
-        <span class="fila__emoji" aria-hidden="true">${comidaImg(a.emoji)}</span>
+        <span class="fila__emoji" aria-hidden="true">${comidaImg(a.emoji, a.nombre)}</span>
         <span class="fila__texto"><b>${esc(a.nombre)}${a.propio ? ' <span class="etiqueta etiqueta--suave">tuyo</span>' : ''}</b>
           <small>1 ${esc(it.porcion)} (${num(it.g)} g) · ${num(it.kcal)} kcal</small></span>
       </button>
@@ -187,7 +187,7 @@ export async function montar(c, params = new URLSearchParams()) {
     car.innerHTML = `
       ${estado.items.length ? `<ul class="carrito__items">${estado.items.map((it, k) => `
         <li><button class="carrito__item" data-editar-item="${k}">
-            ${comidaImg(it.emoji, 32)}
+            ${comidaImg(it.emoji, it.nombre, 32)}
             <span class="carrito__nombre">${esc(it.nombre)} <small>${esc(textoCantidad(it))}</small></span>
             <b>${num(it.kcal)}</b></button>
           <button class="icono-btn icono-btn--chico" data-quitar="${k}" aria-label="Quitar ${esc(it.nombre)}">${ico('cruz')}</button></li>`).join('')}
@@ -268,7 +268,7 @@ export async function montar(c, params = new URLSearchParams()) {
             <button class="icono-btn" data-h="fav" aria-pressed="${fav}" aria-label="${fav ? 'Quitar de Mis comidas' : 'Guardar en Mis comidas'}">${ico(fav ? 'marcado' : 'marcador')}</button>
             <button class="icono-btn" data-h="cerrar" aria-label="Cerrar">${ico('cruz')}</button>
           </div>
-          <div class="hoja__emoji" aria-hidden="true">${comidaImg(a.emoji, 96)}</div>
+          <div class="hoja__emoji" aria-hidden="true">${comidaImg(a.emoji, a.nombre, 96)}</div>
           <h2 id="hoja-titulo" class="hoja__titulo">${esc(a.nombre)}</h2>
           <div class="hoja__chips">
             <span class="chip">${num(it.kcal)} kcal</span>

@@ -101,6 +101,7 @@ export async function montar(contenedor) {
         </section>
 
         <p class="ayuda" style="padding:0 8px">Nathor Fit te orienta, pero no reemplaza a tu médico ni a tu nutricionista.</p>
+        <p class="ayuda" style="padding:0 8px"><a class="enlace" href="#/creditos">Créditos de fotos y mapas</a></p>
         <p class="aviso-flotante" role="status" hidden></p>
       </div>`;
     mostrarAviso();

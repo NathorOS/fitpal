@@ -22,6 +22,7 @@ const vistas = {
   '/partido':    () => import('./ui/partido.js'),
   '/plan':       () => import('./ui/plan.js'),
   '/compartir':  () => import('./ui/compartir.js'),
+  '/creditos':   () => import('./ui/creditos.js'),
   '/progreso':   () => import('./ui/progreso.js'),
   '/perfil':     () => import('./ui/perfil.js'),
   '/datos':      () => import('./ui/datos.js'),
@@ -31,7 +32,7 @@ const vistas = {
 // Pantallas de pantalla completa: sin barra inferior y con fondo blanco.
 const COMPLETAS = { '/onboarding': 'modo-onboarding', '/registrar': 'modo-registrar', '/peso': 'modo-registrar', '/actividad': 'modo-registrar',
   '/ayuno': 'modo-registrar', '/sesion': 'modo-registrar', '/ia': 'modo-registrar', '/codigo': 'modo-registrar', '/datos': 'modo-registrar', '/resultado': 'modo-resultado', '/racha': 'modo-resultado', '/logro': 'modo-resultado', '/salida': 'modo-arcade', '/pueblo': 'modo-arcade',
-  '/salud': 'modo-registrar', '/semana': 'modo-arcade', '/album': 'modo-arcade', '/partido': 'modo-arcade', '/plan': 'modo-arcade', '/compartir': 'modo-arcade' };
+  '/salud': 'modo-registrar', '/semana': 'modo-arcade', '/album': 'modo-arcade', '/partido': 'modo-arcade', '/plan': 'modo-arcade', '/compartir': 'modo-arcade', '/creditos': 'modo-registrar' };
 
 const cont = document.getElementById('vista');
 const tabs = document.getElementById('tabs');

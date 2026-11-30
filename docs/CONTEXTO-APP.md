@@ -173,6 +173,11 @@ botón "MODO ARCADE" arriba del Entrenador; funciona **sin** clave de Gemini):
 - **Planes** (`planes.js`, `#/plan`): de cero a 5 km, caminar 45 min y pedalear 1 h; 3 sesiones por semana
   guiadas con voz (config `plan_actual` y `plan_en_curso`).
 
+**Fotos de comida** (`fotos.js`, `img/comidas/`): 65 fotos reales de Wikimedia Commons (240×240). La foto se
+elige por el nombre del alimento; si ninguna lo representa bien, se usa el dibujo. Cada una conserva su licencia:
+autores en `datos/creditos-fotos.js`, `img/comidas/CREDITOS.md` y la pantalla `#/creditos` (desde Perfil). Al
+sumar una foto hay que sumar su crédito (hay un test).
+
 **Compartir** (`compartir.js`, `ui/compartir.js`, `#/compartir`): imagen 1080×1350 con kilómetros, tiempo,
 cuadras y el recorrido sobre las calles (baldosas de OpenStreetMap con crédito). Por defecto no dibuja nada a
 menos de 200 m de cada salida y llegada; se puede destildar. Se comparte con el teléfono o se descarga.
