@@ -2,7 +2,7 @@
 import { todos } from '../db.js';
 import { LOGROS } from './logro.js';
 import { salidas } from '../salida.js';
-import { estadoLugares, lugaresGuardados, tipoLugar } from '../pueblo.js';
+import { estadoLugares, lugaresGuardados, tipoLugar, esFotoWiki } from '../pueblo.js';
 import { premiosPueblo, PREMIOS_PUEBLO, misionesGanadas, POR_PREMIO } from '../misiones.js';
 import { premiosGanados, PREMIOS } from '../personaje-estado.js';
 import { ico, ICONO_LUGAR } from './iconos.js';
@@ -17,7 +17,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
   const ganados = new Set(logros.map(l => l.id));
   const medallas = Object.entries(LOGROS).filter(([id]) => id !== 'cofre')
     .map(([id, [nombre]]) => ({ nombre, tiene: ganados.has(id), img: `img/insignias/${id}.webp` }));
-  const sitios = estadoLugares(lugares, lista).sort((a, b) => b.visitas - a.visitas);
+  const sitios = estadoLugares(lugares, lista).sort((a, b) => b.visitas - a.visitas || Boolean(b.destacado) - Boolean(a.destacado));
   const delCuarto = new Set([...premiosGanados(logros), ...premiosPueblo(logros)].map(p => p.id));
   const cosas = [...PREMIOS.map(p => ({ ...p, carpeta: 'escena', nombre: p.id.replace('premio-', '').replace('-', ' ') })), ...PREMIOS_PUEBLO]
     .map(p => ({ nombre: p.nombre.charAt(0).toUpperCase() + p.nombre.slice(1), tiene: delCuarto.has(p.id), img: `img/${p.carpeta}/${p.id}.webp` }));
@@ -33,7 +33,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     <span class="figurita-a__marco"><img src="${x.img}" alt="" width="72" height="72" loading="lazy"></span>
     <b>${esc(x.nombre)}</b><span class="visualmente-oculto">${x.tiene ? ': la tenés' : ': todavía no'}</span></li>`;
   const sitio = l => `<li class="figurita-a figurita-a--n${l.nivel}${l.nivel ? ' figurita-a--mia' : ''}">
-    <span class="figurita-a__marco">${ico(l.nivel ? ICONO_LUGAR[l.tipo] ?? 'bandera' : 'candado')}</span>
+    <span class="figurita-a__marco">${esFotoWiki(l.foto) ? `<img class="figurita-a__foto" src="${esc(l.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ico(l.nivel ? ICONO_LUGAR[l.tipo] ?? 'bandera' : 'candado')}</span>
     <b>${esc(l.nombre)}</b><small>${esc(tipoLugar(l.tipo))}</small><span class="visualmente-oculto">${l.nivel ? ': desbloqueado' : ': bloqueado'}</span></li>`;
 
   function pintar() {
@@ -52,7 +52,8 @@ export async function montar(contenedor, params = new URLSearchParams()) {
       <div class="arc__pista arc__pista--neon" role="progressbar" aria-label="${nombre}" aria-valuemin="0" aria-valuemax="${total || 1}" aria-valuenow="${tengo}"><i style="width:${total ? (tengo / total) * 100 : 0}%"></i></div>
       ${cuerpo.length ? `<ul class="album__grilla">${cuerpo.join('')}</ul>`
         : '<p class="arc__panel">Todavía no hay lugares. Entrá a <a href="#/pueblo">Mi pueblo</a> y tocá buscar.</p>'}
-      ${pestaña === 'cuarto' ? `<p class="arc__nota">Se ganan con hitos, rachas, cofres y cada ${POR_PREMIO} misiones del pueblo (llevás ${misionesGanadas(logros)}).</p>` : ''}`;
+      ${pestaña === 'lugares' && sitios.some(l => l.foto) ? '<p class="arc__nota">Fotos de Wikipedia / Wikimedia Commons. El autor de cada una se ve en Mi pueblo.</p>' : ''}
+      ${pestaña === 'cuarto' ? `<p class="arc__nota">Se ganan con hitos, rachas, cofres y cada ${POR_PREMIO} misiones o destacados del pueblo (llevás ${misionesGanadas(logros)}).</p>` : ''}`;
   }
   c.addEventListener('click', e => {
     const b = e.target.closest('[data-ver]');

@@ -147,9 +147,12 @@ botón "MODO ARCADE" arriba del Entrenador; funciona **sin** clave de Gemini):
   lugar, la sombra va sobre tu camino (atrás) o en la dirección en la que venís (adelante).
 - **Mi pueblo** (`pueblo.js`, `ui/pueblo.js`, ruta `#/pueblo`): casilleros de 100 m; cada uno que pisás en una
   salida guardada es tuyo (niveles a 1, 3 y 7 salidas) y hay rangos por cantidad. Se calculan desde `sesiones`
-  (`celdas`; las salidas viejas, desde la `ruta`). Los **lugares** (plazas, clubes, escuelas, cultura,
-  estaciones) se buscan solo al tocar el botón, en Overpass (OpenStreetMap) con la zona redondeada a ~100 m, y
-  quedan en config `pueblo_lugares`. Se desbloquean pasando a 60 m: nunca hace falta entrar.
+  (`celdas`; las salidas viejas, desde la `ruta`). Los **lugares** se buscan solo al tocar el botón, con la zona
+  redondeada a ~100 m, en dos servicios a la vez (alcanza con que conteste uno): **Wikipedia en español**
+  (destacados a 10 km, con foto de Wikimedia y enlace al autor) y **Photon** (OpenStreetMap, 5 km). Overpass se
+  sacó porque rechazaba las búsquedas por saturación (BUG-012). Quedan en config `pueblo_lugares`; además se
+  pueden **agregar lugares propios** donde estás. Se desbloquean pasando a 60 m (destacados: 120 m). Cada
+  destacado ganado es un premio (logro `pueblo-lugar-<id>`) y suma para las cosas del cuarto.
 - La partida en curso se guarda cada 10 s en config `salida_en_curso` y se puede seguir o terminar después.
   Pantalla prendida con Wake Lock y modo bolsillo. **Límite:** como PWA, con la pantalla bloqueada el
   teléfono pausa el GPS (lo resuelve la APK).

@@ -1,6 +1,6 @@
 // Misiones del pueblo: cinco por semana, se cumplen solas con las salidas del modo arcade.
-// Cada dos misiones cumplidas se gana una cosa nueva para el cuarto. Funciones puras (tests/misiones.test.js).
-import { territorio, celdasDeSalida, nivelDe, tocaLugar } from './pueblo.js';
+// Cada dos misiones o lugares destacados ganados se suma una cosa nueva para el cuarto. Funciones puras (tests/misiones.test.js).
+import { territorio, celdasDeSalida, nivelDe, tocaLugar, estadoLugares } from './pueblo.js';
 import { semanaDe } from './retos.js';
 
 export function misionesPueblo(salidas, lugares = [], ahora = new Date()) {
@@ -38,6 +38,7 @@ export const PREMIOS_PUEBLO = [
 ].map(p => ({ ...p, carpeta: 'tienda' }));
 
 export const POR_PREMIO = 2;
+/** Puntos de premio: misiones cumplidas + lugares destacados ganados (los dos se guardan como logros "pueblo-"). */
 export const misionesGanadas = logros => logros.filter(l => l.id.startsWith('pueblo-')).length;
 export const premiosPueblo = logros => PREMIOS_PUEBLO.slice(0, Math.floor(misionesGanadas(logros) / POR_PREMIO));
 
@@ -51,9 +52,15 @@ export async function sincronizarMisiones(ahora = new Date()) {
   const ya = new Set(logros.map(l => l.id));
   const nuevas = misiones.filter(m => m.hecha && !ya.has(`pueblo-${lunes}-${m.id}`));
   const antes = premiosPueblo(logros).length;
+  // Cada destacado que ganaste se guarda una sola vez (aunque después borres la salida)
+  const ganados = estadoLugares(lugares.filter(l => l.destacado), lista).filter(l => l.nivel && !ya.has(`pueblo-lugar-${l.id}`));
+  for (const l of ganados) {
+    const g = { id: `pueblo-lugar-${l.id}`, fecha: hoy(ahora), visto: true };
+    await guardar('logros', g); logros.push(g);
+  }
   for (const m of nuevas) {
     const l = { id: `pueblo-${lunes}-${m.id}`, fecha: hoy(ahora), visto: true };
     await guardar('logros', l); logros.push(l);
   }
-  return { misiones, nuevas, premios: premiosPueblo(logros).slice(antes), logros };
+  return { misiones, nuevas, ganados, premios: premiosPueblo(logros).slice(antes), logros };
 }

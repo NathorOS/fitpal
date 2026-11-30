@@ -18,14 +18,20 @@ async function preparar(page, { lugares = true } = {}) {
     window.__gps = (la, lo) => subs.forEach(f => f({ coords: { latitude: la, longitude: lo, accuracy: 5 }, timestamp: Date.now() }));
   }, { lat: LAT0, lon: LON0 });
   await page.route('https://tile.openstreetmap.org/**', r => r.fulfill({ contentType: 'image/png', body: PNG }));
-  await page.route('https://overpass-api.de/**', r => {
-    pedidos.push(r.request().postData());
-    if (!lugares) return r.fulfill({ status: 504, body: 'ocupado' });
-    return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ elements: [
-      { type: 'way', id: 1, tags: { name: 'Plaza de Prueba', leisure: 'park' }, bounds: { minlat: LAT0 + 300 * M, maxlat: LAT0 + 340 * M, minlon: LON0 - 20 * M, maxlon: LON0 + 20 * M } },
-      { type: 'node', id: 2, tags: { name: 'Club Lejano', leisure: 'sports_centre' }, lat: LAT0 + 3000 * M, lon: LON0 },
+  await page.route(/^https:\/\/(es\.wikipedia\.org\/w\/api\.php|photon\.komoot\.io)/, r => {
+    const url = r.request().url();
+    pedidos.push(url);
+    if (!lugares) return r.fulfill({ status: 503, body: 'ocupado' });
+    const cors = { 'access-control-allow-origin': '*' };
+    if (url.includes('wikipedia')) return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ query: { pages: {
+      1: { pageid: 1, title: 'Plaza de Prueba', description: 'plaza del pueblo', coordinates: [{ lat: LAT0 + 320 * M, lon: LON0 }],
+        thumbnail: { source: 'https://upload.wikimedia.org/prueba.jpg' }, pageimage: 'Prueba.jpg' },
+    } } }) });
+    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ features: [
+      { properties: { osm_type: 'N', osm_id: 2, name: 'Club Lejano', osm_key: 'leisure', osm_value: 'sports_centre' }, geometry: { coordinates: [LON0, LAT0 + 3000 * M] } },
     ] }) });
   });
+  await page.route('https://upload.wikimedia.org/**', r => r.fulfill({ contentType: 'image/png', body: PNG }));
   await page.clock.install({ time: new Date('2026-11-30T08:00:00') });
   await conPerfil(page);
   return pedidos;
@@ -56,9 +62,11 @@ test('P-H1 buscar lugares, salir, desbloquear una plaza y verla en Mi pueblo; la
   await expect(page.getByRole('heading', { name: 'Recién llegado' })).toBeVisible();
   await sinViolaciones(page, 'pueblo vacío');
   await page.getByRole('button', { name: /BUSCAR LOS LUGARES/ }).click();
-  await expect(page.getByRole('status')).toContainText('Encontré 2 lugares');
-  await expect(page.getByRole('button', { name: /Plaza de Prueba.*desbloquearlo/ })).toBeVisible();
-  expect(decodeURIComponent(pedidos[0])).toContain('-34.575,-58.417');     // zona redondeada
+  await expect(page.getByRole('status').first()).toContainText('Encontré 2 lugares cerca, 1 destacado.');
+  await expect(page.getByRole('button', { name: /Plaza de Prueba.*Pasá para ganarlo/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Autor y licencia de la foto de Plaza de Prueba/ })).toBeVisible();
+  expect(pedidos.map(decodeURIComponent).join(' ')).toContain('ggscoord=-34.575|-58.417');     // zona redondeada
+  expect(pedidos.join(' ')).toContain('lat=-34.575&lon=-58.417');
 
   await salir(page);                                                       // 590 m al norte
   await expect(page.locator('.mapa__celda').first()).toBeAttached();
@@ -69,7 +77,7 @@ test('P-H1 buscar lugares, salir, desbloquear una plaza y verla en Mi pueblo; la
   await expect(page.getByText('Partida guardada')).toBeVisible();
 
   await page.goto('/index.html#/pueblo');
-  await expect(page.getByRole('button', { name: /Plaza de Prueba.*Tuyo/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Plaza de Prueba.*Premio ganado/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Club Lejano.*desbloquearlo/ })).toBeVisible();
   await expect(page.locator('.mapa__lugar--tuyo')).toHaveCount(1);
   expect(await page.locator('.mapa__celda').count()).toBeGreaterThanOrEqual(5);
@@ -87,6 +95,22 @@ test('P-N1 si el servidor de lugares falla, avisa y las cuadras siguen funcionan
   await preparar(page, { lugares: false });
   await page.goto('/index.html#/pueblo');
   await page.getByRole('button', { name: /BUSCAR LOS LUGARES/ }).click();
-  await expect(page.getByRole('status')).toContainText('No pude traer los lugares');
+  await expect(page.getByRole('status').first()).toContainText('No pude traer los lugares');
   await expect(page.getByRole('button', { name: /BUSCAR LOS LUGARES/ })).toBeEnabled();
+});
+
+test('P-H2 agregar un lugar propio donde estás y borrarlo, aunque los servicios fallen', async ({ page }) => {
+  const errores = vigilar(page);
+  await preparar(page);
+  await page.goto('/index.html#/pueblo');
+  await page.getByText('AGREGAR UN LUGAR DONDE ESTOY').click();
+  await page.getByLabel('Nombre del lugar').fill('La canchita');
+  await page.getByLabel('Qué es').selectOption('deporte');
+  await sinViolaciones(page, 'agregar lugar');
+  await page.getByRole('button', { name: 'GUARDAR ESTE LUGAR' }).click();
+  await expect(page.getByRole('button', { name: /La canchita.*desbloquearlo/ })).toBeVisible();
+  page.once('dialog', d => d.accept());
+  await page.getByRole('button', { name: 'Borrar La canchita' }).click();
+  await expect(page.getByText('La canchita')).toHaveCount(0);
+  expect(errores).toEqual([]);
 });
