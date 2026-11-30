@@ -52,7 +52,7 @@ npm run e2e                                   # 39 pruebas de punta a punta (Pla
 
 | Ruta | Qué hay |
 | --- | --- |
-| `www/index.html` | Cascarón: barra inferior (Hoy, Retos, Progreso, Perfil) y botón "+" con su menú |
+| `www/index.html` | Cascarón: barra inferior (Inicio, Entrenador, Progreso, Más) y botón "+" con su menú. Retos, Perfil, Álbum, Mi pueblo, Chequeo, Mi semana y Mi plan están en `#/mas` (`ui/mas.js`) |
 | `www/js/app.js` | Router, menú "+", registro del service worker |
 | `www/js/*.js` | Lógica pura (cálculos, base de datos, IA…) |
 | `www/js/ui/*.js` | Pantallas |
@@ -177,6 +177,15 @@ botón "MODO ARCADE" arriba del Entrenador; funciona **sin** clave de Gemini):
 elige por el nombre del alimento; si ninguna lo representa bien, se usa el dibujo. Cada una conserva su licencia:
 autores en `datos/creditos-fotos.js`, `img/comidas/CREDITOS.md` y la pantalla `#/creditos` (desde Perfil). Al
 sumar una foto hay que sumar su crédito (hay un test).
+
+**Déficit y fecha a la meta** (`deficit.js`, `ui/camino.js`): gasto del día = `tdee` de la meta + lo que suma
+moverte (lo mismo que se suma a la meta), así el déficit planeado (`tdee − kcal_objetivo`) no cambia por entrenar.
+Durante el día nunca se muestra más déficit que el planeado (comer menos no se premia); los días anotados a medias
+(menos de 2 comidas o del 60 % de la meta) no cuentan. La fecha estimada arranca con el plan, pasa a usar el déficit
+real con 5 días completos en 2 semanas y mezcla la tendencia de la balanza (4 pesadas en 14 días o más, hasta 70 %).
+Si el ritmo supera el 1 % del peso por semana, avisa que comas la meta completa. Hoy guarda la fecha de cada día en
+`localStorage` (`nathorfit-estimaciones`) para decir si se adelantó o se atrasó desde la semana pasada. Se ve en Hoy
+(barra en la tarjeta de calorías y tarjeta "Camino a tu meta") y en Progreso ("Déficit por día").
 
 **Compartir** (`compartir.js`, `ui/compartir.js`, `#/compartir`): imagen 1080×1350 con kilómetros, tiempo,
 cuadras y el recorrido sobre las calles (baldosas de OpenStreetMap con crédito). Por defecto no dibuja nada a
