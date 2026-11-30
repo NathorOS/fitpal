@@ -11,6 +11,7 @@ import { montarRuedaEntera, montarRuedasDecimal } from './rueda.js';
 import { htmlBarraImc } from './imc.js';
 import { logoHTML } from '../marca.js';
 import { EQUIPOS, EQUIPOS_AZAR } from '../personaje.js';
+import { restaurarArchivo } from '../respaldo.js';
 
 const CLAVE_BORRADOR = 'nathorfit-onboarding';
 
@@ -208,6 +209,22 @@ export async function montar(c) {
 
   function conectar(raiz, paso) {
     raiz.querySelector('[data-accion="seguir"]')?.addEventListener('click', seguir);
+    // Si el teléfono perdió los datos, se recuperan del respaldo en vez de empezar de cero (BUG-011)
+    raiz.querySelector('[data-restaurar]')?.addEventListener('change', async e => {
+      const archivo = e.target.files?.[0];
+      e.target.value = '';
+      if (!archivo) return;
+      const err = raiz.querySelector('[data-error-resp]');
+      try {
+        if (!(await restaurarArchivo(archivo, { reemplaza: false }))) return;
+        try { sessionStorage.removeItem(CLAVE_BORRADOR); sessionStorage.setItem('nathorfit-aviso', '✅ ¡Datos recuperados!'); } catch { /* nada */ }
+        location.hash = '#/hoy';
+        location.reload();
+      } catch (ex) {
+        console.error(ex);
+        err.textContent = ex.message || 'No se pudo leer el respaldo.';
+      }
+    });
     raiz.querySelector('[data-accion="atras"]')?.addEventListener('click', () => ir(i - 1));
     raiz.querySelectorAll('.opcion').forEach(op => op.addEventListener('click', () => {
       d[paso.campo] = paso.numerico ? Number(op.dataset.valor) : op.dataset.valor;
@@ -330,6 +347,8 @@ function htmlBienvenida() {
     </div>
     <div class="ob__pie">
       <button class="btn" data-accion="seguir">Empezamos</button>
+      <label class="btn btn--secundario" style="margin-top:8px">📂 Tengo un respaldo: recuperar mis datos<input type="file" accept=".json,application/json" data-restaurar hidden></label>
+      <p class="error" role="alert" data-error-resp></p>
       <p class="ayuda" style="text-align:center">Nathor Fit te orienta, pero no reemplaza a tu médico ni a tu nutricionista.</p>
     </div>`;
 }

@@ -92,7 +92,7 @@ test('A-H1 caminata de 1 km: monedas, nivel, meta, guardar y sumar al día', asy
 
   // Cuenta como actividad del día
   await page.getByRole('link', { name: 'VER MI DÍA' }).click();
-  await expect(page.getByText(/Caminata 1,11 km · 13 min/)).toBeVisible();
+  await expect(page.getByText(/Caminata 1,11 km · 13 min/)).toBeAttached();   // está en la lista plegable de Movimiento
 
   // En el lobby: récords, fantasma para la próxima y la partida en la lista
   await page.goto('/index.html#/salida');

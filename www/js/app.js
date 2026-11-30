@@ -112,6 +112,8 @@ menu.addEventListener('click', async e => {
 
 window.addEventListener('hashchange', navegar);
 await abrirDB();
+// Que el navegador no borre los datos por su cuenta (BUG-011). No frena el arranque.
+import('./respaldo.js').then(m => m.protegerDatos()).catch(() => {});
 // El personaje: etapa, limpieza y equipo se calculan al abrir, y cualquier pantalla que lo dibuje se llena sola.
 try {
   const [{ leerDatos, personajeDe }, { fijarPersonaje }] = await Promise.all([import('./juego.js'), import('./ui/pj.js')]);

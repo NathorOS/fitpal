@@ -1,5 +1,6 @@
 // Perfil — plan actual, editar datos (Fase 8), clave propia de Gemini (Fase 6) y respaldo (Fase 8).
-import { obtener, guardar, exportarTodo, importarTodo, leerRespaldo, borrarTodo, hoy as fechaHoy } from '../db.js';
+import { obtener, borrarTodo, hoy as fechaHoy } from '../db.js';
+import { compartirRespaldo, restaurarArchivo, datosProtegidos, protegerDatos } from '../respaldo.js';
 import { pjHTML } from './pj.js';
 import { metaVigente, pesoActual } from '../objetivo.js';
 import { obtenerClave, guardarClave, borrarClave, probarClave, medirIA } from '../ia.js';
@@ -21,6 +22,7 @@ export async function montar(contenedor) {
   async function pintar(mensaje = '') {
     const clave = await obtenerClave();
     const ultimo = (await obtener('config', 'ultimo_respaldo'))?.valor;
+    const protegidos = (await protegerDatos()) || (await datosProtegidos());
     const oculta = clave ? `${clave.slice(0, 4)}…${clave.slice(-4)}` : '';
     c.innerHTML = `
       <div class="pila">
@@ -74,6 +76,7 @@ export async function montar(contenedor) {
           <h2 class="metrica__titulo" id="t-resp"><img class="ico" src="img/iconos/respaldo-guardar.webp" alt=""> Tus datos</h2>
           <p class="ayuda">Todo lo que anotás vive solo en este teléfono. Si lo cambiás o borrás la app, se pierde:
             guardá un respaldo cada tanto (por ejemplo, en tu Drive o mandándotelo por mail).</p>
+          <p class="perfil__estado">${protegidos ? '🔒 El navegador tiene tus datos protegidos: no los borra por su cuenta.' : '⚠️ El navegador todavía no protege tus datos: si Android libera espacio, se pueden borrar. Guardá una copia.'}</p>
           <p class="perfil__estado">${ultimo ? `Último respaldo: ${esc(new Date(ultimo + 'T12:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }))}` : 'Todavía no guardaste ningún respaldo.'}</p>
           <div class="campos-2">
             <button class="btn btn--secundario" data-a="exportar"><img class="ico ico--chico" src="img/iconos/respaldo-guardar.webp" alt=""> Guardar</button>
@@ -125,12 +128,8 @@ export async function montar(contenedor) {
     const archivo = e.target.files[0];
     e.target.value = '';
     try {
-      const texto = await archivo.text();
-      const r = leerRespaldo(texto);
-      const cuando = r.fecha ? r.fecha.toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'fecha desconocida';
-      if (!confirm(`Respaldo del ${cuando} (${r.comidas} comidas, ${r.pesos} pesos).\n\nVa a REEMPLAZAR todo lo que hay en este teléfono. ¿Seguir?`)) return;
       msgResp('Restaurando…');
-      await importarTodo(texto);
+      if (!(await restaurarArchivo(archivo))) { msgResp(''); return; }
       try { sessionStorage.setItem('nathorfit-aviso', '✅ Respaldo restaurado.'); } catch { /* nada */ }
       location.hash = '#/hoy';
       location.reload();
@@ -147,20 +146,8 @@ export async function montar(contenedor) {
     if (b.dataset.a === 'exportar') {
       b.disabled = true;
       try {
-        const json = await exportarTodo();
-        const nombre = `nathorfit-respaldo-${fechaHoy()}.json`;
-        const archivo = new File([json], nombre, { type: 'application/json' });
-        // En el celular, compartir deja elegir dónde guardarlo (Drive, mail, WhatsApp…).
-        if (navigator.canShare?.({ files: [archivo] }) && matchMedia('(pointer: coarse)').matches) {
-          try { await navigator.share({ files: [archivo], title: 'Respaldo de Nathor Fit' }); }
-          catch (err) { if (err.name === 'AbortError') { b.disabled = false; return; } throw err; }
-        } else {
-          const url = URL.createObjectURL(archivo);
-          const a = Object.assign(document.createElement('a'), { href: url, download: nombre });
-          document.body.append(a); a.click(); a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 10000);
-        }
-        await guardar('config', { clave: 'ultimo_respaldo', valor: fechaHoy() });
+        const nombre = await compartirRespaldo();
+        if (!nombre) { b.disabled = false; return; }
         await pintar();
         msgResp(`Listo: se guardó ${nombre}. La clave de la IA no se incluye.`);
       } catch (err) {

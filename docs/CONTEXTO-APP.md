@@ -147,6 +147,11 @@ botón "MODO ARCADE" arriba del Entrenador; funciona **sin** clave de Gemini):
   teléfono pausa el GPS (lo resuelve la APK).
 - A la IA solo le llegan km, minutos, ritmo y kcal de las últimas salidas (`salidas_gps`), nunca coordenadas.
 
+**Cuidado de los datos** (`respaldo.js`, BUG-011): al abrir se pide `navigator.storage.persist()` para que
+Chrome no borre IndexedDB por su cuenta; Perfil muestra si quedó protegido. Hoy pide guardar una copia
+(compartir a Drive, WhatsApp o mail) a los 2 días de empezar y después cada 7 (config `ultimo_respaldo`,
+`respaldo_posponer`). La bienvenida del inicio deja recuperar un respaldo en vez de empezar de cero.
+
 **Código de barras** (`codigo.js`, `ui/codigo.js`): Open Food Facts (sin clave), con la cámara
 (`BarcodeDetector`) o el número escrito a mano.
 

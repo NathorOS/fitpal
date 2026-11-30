@@ -21,6 +21,7 @@ import { sugerencias } from '../sugerencias.js';
 import { obtenerClave } from '../ia.js';
 import { consejoGuardado, consejoDelDia } from '../entrenador.js';
 import { ayudanteHTML } from './ayudante.js';
+import { tocaRespaldo, compartirRespaldo, posponerRespaldo } from '../respaldo.js';
 import { situacionEntrenador, situacionChef } from '../ayudantes.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -68,6 +69,7 @@ export async function montar(c, params = new URLSearchParams()) {
   if (esHoy) await sincronizarLogros(datos);
   const est = estadoDeHoy(datos, esHoy ? new Date() : new Date(fecha + 'T21:00'));
   if (esHoy) await marcarUso();
+  const pedirCopia = esHoy && await tocaRespaldo(datos, hoyStr);
   fijarPersonaje({ etapa: est.etapa, limpieza: est.limpieza, equipo: est.equipo });
   const nombrePj = perfil?.gato?.nombre || 'Tu personaje';
   // Pose de un momento (por ejemplo, tomando agua después de sumar un vaso): dura 3 segundos
@@ -175,6 +177,15 @@ export async function montar(c, params = new URLSearchParams()) {
         <div class="campos-2">
           <button class="btn" data-ajuste="aplicar">Aplicar</button>
           <button class="btn btn--secundario" data-ajuste="despues">Ahora no</button>
+        </div>
+      </section>` : ''}
+
+      ${pedirCopia ? `<section class="tarjeta tarjeta--ajuste" aria-labelledby="t-copia">
+        <h2 class="metrica__titulo" id="t-copia"><img class="ico" src="img/iconos/respaldo-guardar.webp" alt=""> Guardá una copia de tus datos</h2>
+        <p class="hoy__nota">Todo vive en este teléfono: si Android libera espacio o se borra Chrome, se pierde. Mandátela a tu Drive, mail o WhatsApp.</p>
+        <div class="campos-2">
+          <button class="btn" data-copia="guardar">Guardar copia</button>
+          <button class="btn btn--secundario" data-copia="despues">Ahora no</button>
         </div>
       </section>` : ''}
 
@@ -403,6 +414,16 @@ export async function montar(c, params = new URLSearchParams()) {
       dial.style.setProperty('--p', p.pct.toFixed(4));
     }, 1000);
   }
+
+  c.querySelectorAll('[data-copia]').forEach(b => b.addEventListener('click', async () => {
+    if (b.dataset.copia === 'despues') { await posponerRespaldo(); return montar(c, params); }
+    b.disabled = true;
+    try {
+      if (!(await compartirRespaldo())) { b.disabled = false; return; }
+      try { sessionStorage.setItem('nathorfit-aviso', '✅ Copia guardada. La próxima te la pido en una semana.'); } catch { /* nada */ }
+      montar(c, params);
+    } catch (err) { console.error(err); b.disabled = false; }
+  }));
 
   c.querySelectorAll('[data-ajuste]').forEach(b => b.addEventListener('click', async () => {
     if (b.dataset.ajuste === 'aplicar') {

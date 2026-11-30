@@ -103,3 +103,16 @@ Causa probable: la app usaba un solo modelo (el Flash más nuevo), que tenía po
 Status: fixed el 2026-11-25 — se guarda la lista de modelos de la clave en orden y, si uno da 429, 5xx o no
 existe, descansa un rato (sin cuota del día: hasta mañana) y se usa el siguiente. "Probar" muestra qué modelo
 contestó, cuáles salteó y, si fallan todos, el mensaje de Google. El consejo fallido no se repide por 30 min.
+
+### BUG-011: la app volvió a pedir todos los datos y se perdió lo anotado
+- Severity: S1 (pérdida de datos)
+- Flow / case: R-H1, R-H2, R-H3, R-N1 · Screen: inicio (onboarding), Hoy, Perfil
+- Build: 2026-11-29 · Reportado por el usuario (Android, app abierta siempre desde el ícono)
+Expected: los datos siguen ahí aunque un día no se anote nada. Actual: al abrir, la app pidió los datos de cero.
+Causa: no hay código que borre por inactividad. La app solo vuelve al inicio si no encuentra el perfil en
+IndexedDB, así que Chrome vació los datos del sitio. La app nunca pidió almacenamiento persistente
+(`navigator.storage.persist()`), y para Chrome esos datos eran "descartables" (por ejemplo, si Android libera
+espacio o una app de limpieza borra la caché). No había respaldo, así que no se pudo recuperar.
+Status: fixed el 2026-11-30 — al abrir se pide almacenamiento persistente y Perfil muestra si quedó protegido;
+la primera pantalla tiene "Tengo un respaldo: recuperar mis datos"; Hoy pide guardar una copia a los 2 días de
+empezar y después una vez por semana (con "Ahora no" por 3 días). La solución de fondo es la APK.
