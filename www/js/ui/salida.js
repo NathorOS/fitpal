@@ -3,13 +3,14 @@
 import { obtener } from '../db.js';
 import { imgAyudante } from './ayudante.js';
 import { verMovimiento } from './ver-movimiento.js';
+import { territorio, limitesDe, nivelDe, lugaresGuardados, tocaLugar, rango } from '../pueblo.js';
 import { pesoActual } from '../objetivo.js';
 import { factorActividad } from '../actividad.js';
 import { crearMapa, puntoEnRuta } from '../mapa.js';
 import { activar, sonar, decir, callar } from '../sonido.js';
 import {
   MODOS, nuevaPartida, avanzar, tic, pausar, resumenFinal, elegirFantasma, fantasmaEn, distancia, ritmo, kmh,
-  textoRitmo, textoTiempo, fraseVoz, salidas, guardarSalida, borrarSalida, guardarEnCurso, enCurso, borrarEnCurso,
+  textoRitmo, textoTiempo, fraseVoz, sombraFantasma, salidas, guardarSalida, borrarSalida, guardarEnCurso, enCurso, borrarEnCurso,
   ajustes, guardarAjustes,
 } from '../salida.js';
 
@@ -38,6 +39,35 @@ export async function montar(contenedor, params = new URLSearchParams()) {
   let mapa = null, watchId = null, reloj = null, wake = null, ultimaSenal = null, ultimoFix = null, ultimoGuardado = 0;
   let monedasPos = [];
   let largoRuta = 0;
+  // Mi pueblo: lo que ya era tuyo antes de esta partida, y lo que vas sumando
+  const lugares = await lugaresGuardados();
+  let mias = territorio(lista), vistas = 0, nuevas = 0, abiertos = new Set(), recienAbiertos = [];
+
+  /** Arranca la cuenta del pueblo para una partida (nueva o retomada). */
+  function prepararPueblo() {
+    mias = territorio(lista);
+    abiertos = new Set(lugares.filter(l => [...mias.keys()].some(k => tocaLugar(k, l))).map(l => l.id));
+    vistas = 0; nuevas = 0; recienAbiertos = [];
+    sumarAlPueblo(false);
+  }
+
+  /** Mira los casilleros recién pisados: festeja las cuadras nuevas y los lugares que desbloqueás. */
+  function sumarAlPueblo(avisar = true) {
+    const frescas = (est?.celdas ?? []).slice(vistas);
+    vistas = est?.celdas?.length ?? 0;
+    const propias = frescas.filter(k => !mias.has(k));
+    if (!propias.length) return;
+    nuevas += propias.length;
+    if (avisar) pop(propias.length > 1 ? `+${propias.length} CUADRAS` : '¡CUADRA TUYA!', 'arc__pop--neon');
+    for (const l of lugares) {
+      if (abiertos.has(l.id) || !propias.some(k => tocaLugar(k, l))) continue;
+      abiertos.add(l.id);
+      recienAbiertos.push(l.nombre);
+      if (!avisar) continue;
+      ruido('logrado'); banner('¡LUGAR DESBLOQUEADO!', l.nombre); navigator.vibrate?.([80, 50, 80]);
+      if (aj.voz) decir(`¡Desbloqueaste ${l.nombre}! Ya es tuyo.`);
+    }
+  }
 
   const vivo = () => c.isConnected || (limpiar(), false);
 
@@ -97,6 +127,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
       </section>
       <button class="arc__start" data-a="start">▶ START</button>
       <p class="error arc__error" role="alert">${esc(error)}</p>
+      ${htmlPuebloLobby()}
       <section class="arc__panel arc__panel--info pila-chica" aria-labelledby="t-rec">
         <h2 id="t-rec">RÉCORDS · ${m.nombre.toUpperCase()}</h2>
         ${delModo.length ? `<dl class="arc__records">
@@ -105,7 +136,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
           <div><dt>PARTIDAS</dt><dd>${delModo.length}</dd></div>
         </dl>` : '<p>Todavía no jugaste. ¡Tu primera partida pone los récords!</p>'}
         <p class="arc__fantasma-info"><span aria-hidden="true">👻</span> ${fantasma
-          ? `Vas a correr contra tu fantasma: tu mejor ${m.nombre.toLowerCase()} (${num(fantasma.km, 2)} km a ${aj.modo === 'bici' ? `${num(fantasma.kmh, 1)} km/h` : `${textoRitmo(fantasma.ritmo)} /km`}).`
+          ? `Vas a correr contra tu fantasma: tu salida más rápida desde donde arranques. Si ahí no tenés ninguna, corre tu récord (${num(fantasma.km, 2)} km a ${aj.modo === 'bici' ? `${num(fantasma.kmh, 1)} km/h` : `${textoRitmo(fantasma.ritmo)} /km`}).`
           : 'Jugá una partida de 500 m o más y la próxima vez vas a competir contra tu fantasma.'}</p>
       </section>
       ${lista.length ? `<section class="arc__panel pila-chica" aria-labelledby="t-ult">
@@ -119,7 +150,16 @@ export async function montar(contenedor, params = new URLSearchParams()) {
           <button class="arc__borrar" data-borrar="${s.id}" aria-label="Borrar la partida del ${esc(fechaCorta(s.fecha))}">✕</button>
         </li>`).join('')}</ul>
       </section>` : ''}
-      <p class="arc__nota">Tu ubicación queda solo en tu teléfono. Dejá la app abierta mientras jugás: si bloqueás la pantalla, el teléfono pausa el GPS. Para ahorrar batería usá el modo 🌙 bolsillo.</p>`;
+      <p class="arc__nota">Tus recorridos quedan solo en tu teléfono. Mirá la calle, no la pantalla. Dejá la app abierta mientras jugás: si bloqueás la pantalla, el teléfono pausa el GPS. Para ahorrar batería usá el modo 🌙 bolsillo.</p>`;
+  }
+
+  function htmlPuebloLobby() {
+    const cuadras = territorio(lista).size;
+    const r = rango(cuadras);
+    return `<a class="arc__panel arc__pueblo" href="#/pueblo">
+      <span class="arc__pueblo-dibujo" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<i class="${i < Math.min(9, Math.ceil(cuadras / 4)) ? 'si' : ''}"></i>`).join('')}</span>
+      <span><b>MI PUEBLO</b><small>${cuadras ? `${num(cuadras)} ${cuadras === 1 ? 'cuadra tuya' : 'cuadras tuyas'} · ${esc(r.nombre)}` : 'Cada cuadra que pisás queda tuya'}</small></span>
+      <span class="arc__pueblo-ir" aria-hidden="true">›</span></a>`;
   }
 
   // ------------------------------------------------------------------ partida
@@ -218,17 +258,21 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     }
   }
 
+  /** Los casilleros que se pintan en el mapa: los de antes más los de esta partida. */
+  function celdasMapa() {
+    const ahora = new Set(est?.celdas ?? []);
+    return [...new Set([...mias.keys(), ...ahora])].map(k => ({ ...limitesDe(k), nivel: nivelDe((mias.get(k) ?? 0) + (ahora.has(k) ? 1 : 0)) }));
+  }
+
   function dibujarMapa() {
     if (!mapa || !est) return;
     const m = MODOS[est.modo];
-    let fantasma = null;
-    if (est.fantasma) {
-      const fm = fantasmaEn(est.fantasma.marcas, est.segMov);
-      if (fm <= est.metros) fantasma = puntoEnRuta(est.ruta, fm, distancia);
-    }
     const fin = est.ruta.at(-1) ?? (ultimoFix ? [ultimoFix.lat, ultimoFix.lon] : null);
     if (!fin) return;
-    mapa.mostrar({ ruta: est.ruta.length ? est.ruta : [fin], centro: fin, zoom: m.id === 'bici' ? 16 : 17, monedas: monedasPos, fantasma });
+    mapa.mostrar({
+      ruta: est.ruta.length ? est.ruta : [fin], centro: fin, zoom: m.id === 'bici' ? 16 : 17, monedas: monedasPos,
+      fantasma: sombraFantasma(est), sombra: est.fantasma?.mismoLugar ? est.fantasma.ruta : [], celdas: celdasMapa(),
+    });
   }
 
   // ------------------------------------------------------------------ eventos del juego
@@ -285,8 +329,17 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     ultimoFix = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy, t: Date.now() };
     if (vista !== 'juego' || !est) return;
     manejar(avanzar(est, ultimoFix));
+    ubicarFantasma();
+    sumarAlPueblo();
     actualizar();
     if (est.ruta.length !== largoRuta || !est.ruta.length) { largoRuta = est.ruta.length; dibujarMapa(); }
+  }
+
+  /** Con el primer punto se sabe de dónde saliste: se elige el fantasma que corrió desde ahí. */
+  function ubicarFantasma() {
+    if (!est || est.ubicado || !est.ruta.length) return;
+    est.ubicado = true;
+    est.fantasma = elegirFantasma(lista, est.modo, { lat: est.ruta[0][0], lon: est.ruta[0][1] });
   }
 
   function alFallarGPS(err) {
@@ -334,6 +387,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
       const ahora = Date.now();
       manejar(tic(est, ahora));
       actualizar();
+      if (est.fantasma) dibujarMapa();           // la sombra sigue corriendo aunque no llegue un punto nuevo
       if (ahora - ultimoGuardado > 10000) { ultimoGuardado = ahora; guardarEnCurso(est).catch(() => {}); }
     }, 1000);
   }
@@ -372,8 +426,11 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     pendiente = null;
     vista = 'juego';
     confirmando = false; bolsillo = false;
+    prepararPueblo();
     pintar();
     if (ultimoFix && Date.now() - ultimoFix.t < 15000) manejar(avanzar(est, { ...ultimoFix, t: Date.now() }));
+    ubicarFantasma();
+    sumarAlPueblo();
     largoRuta = -1;
     dibujarMapa();
     actualizar();
@@ -426,6 +483,9 @@ export async function montar(contenedor, params = new URLSearchParams()) {
         <div><dt>${soloVer ? 'MONEDAS' : 'DESAFÍOS'}</dt><dd>${soloVer ? r.monedas : `${r.desafios}/${r.desafiosTotal}`}</dd></div>
       </dl>
       ${r.fantasma && !soloVer ? `<p class="arc__panel arc__fantasma-final">👻 ${r.fantasma.ganaste ? `¡Le ganaste a tu fantasma por ${num(r.fantasma.diferencia)} m!` : `Tu fantasma te ganó por ${num(-r.fantasma.diferencia)} m. ¡La revancha!`}</p>` : ''}
+      ${!soloVer && !corto && nuevas ? `<p class="arc__panel arc__pueblo-final"><b>+${num(nuevas)} ${nuevas === 1 ? 'CUADRA' : 'CUADRAS'} PARA TU PUEBLO</b>
+        ${recienAbiertos.length ? `<small>Desbloqueaste: ${esc(recienAbiertos.slice(0, 4).join(', '))}${recienAbiertos.length > 4 ? ` y ${recienAbiertos.length - 4} más` : ''}</small>` : ''}
+        <small>Se ${nuevas === 1 ? 'guarda' : 'guardan'} junto con la partida.</small></p>` : ''}
       ${soloVer ? `<div class="arc__fila"><a class="arc__btn arc__btn--oro" href="#/salida">VOLVER</a></div>`
         : guardadoId ? `<div class="arc__panel pila-chica"><p class="arc__neon" role="status">💾 ¡Partida guardada! Sumaste ${num(sumaHoy)} kcal a tu día.</p>
             <div class="arc__fila"><button class="arc__btn arc__btn--oro" data-a="otra">▶ JUGAR OTRA</button><a class="arc__btn" href="#/hoy">VER MI DÍA</a></div></div>`
@@ -455,7 +515,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     }
     if (vista === 'fin') {
       c.innerHTML = htmlResultado({ ...resumen, rutaLarga: est.ruta.length > 1 });
-      if (est.ruta.length > 1) { mapa = crearMapa(c.querySelector('#mapa')); mapa.mostrar({ ruta: est.ruta, monedas: monedasPos, zoom: 17 }); }
+      if (est.ruta.length > 1) { mapa = crearMapa(c.querySelector('#mapa')); mapa.mostrar({ ruta: est.ruta, monedas: monedasPos, zoom: 17, celdas: celdasMapa() }); }
       c.querySelector('h1').focus({ preventScroll: true });
     }
   }
@@ -504,6 +564,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
       est = pendiente; pendiente = null;
       monedasPos = [];
       for (let i = 1; i <= est.monedas; i++) { const p = puntoEnRuta(est.ruta, i * MODOS[est.modo].moneda, distancia); if (p) monedasPos.push(p); }
+      prepararPueblo();
       resumen = resumenFinal(est, lista); vista = 'fin'; guardadoId = null;
       return pintar();
     }

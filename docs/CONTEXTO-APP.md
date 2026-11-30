@@ -142,6 +142,14 @@ botón "MODO ARCADE" arriba del Entrenador; funciona **sin** clave de Gemini):
   1 km (2 km en bici), desafíos relámpago (turbo, sin frenar, lluvia de monedas) desde los 2 min, y
   **fantasma**: tu salida más rápida del mismo modo (de 500 m o más). Estrellas, récords y voz cada km.
 - **Mapa propio:** baldosas de OpenStreetMap (con crédito) + ruta en SVG; sin internet queda el fondo liso.
+- **Sombra del fantasma:** se prefiere la salida más rápida que arrancó a menos de 150 m (`mismoLugar`): su
+  recorrido se dibuja punteado y la sombra corre por él, adelante o atrás, con los metros de diferencia. En otro
+  lugar, la sombra va sobre tu camino (atrás) o en la dirección en la que venís (adelante).
+- **Mi pueblo** (`pueblo.js`, `ui/pueblo.js`, ruta `#/pueblo`): casilleros de 100 m; cada uno que pisás en una
+  salida guardada es tuyo (niveles a 1, 3 y 7 salidas) y hay rangos por cantidad. Se calculan desde `sesiones`
+  (`celdas`; las salidas viejas, desde la `ruta`). Los **lugares** (plazas, clubes, escuelas, cultura,
+  estaciones) se buscan solo al tocar el botón, en Overpass (OpenStreetMap) con la zona redondeada a ~100 m, y
+  quedan en config `pueblo_lugares`. Se desbloquean pasando a 60 m: nunca hace falta entrar.
 - La partida en curso se guarda cada 10 s en config `salida_en_curso` y se puede seguir o terminar después.
   Pantalla prendida con Wake Lock y modo bolsillo. **Límite:** como PWA, con la pantalla bloqueada el
   teléfono pausa el GPS (lo resuelve la APK).

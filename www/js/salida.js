@@ -2,6 +2,8 @@
 // Arriba todo es puro y con tests (tests/salida.test.js): distancia, filtro del GPS, calorías, pasos,
 // monedas, combo, niveles, desafíos y fantasma. Abajo, lo que usa la base de datos.
 
+import { celdasDeTramo } from './pueblo.js';
+
 export const MODOS = {
   caminar: {
     id: 'caminar', nombre: 'Caminata', emoji: '🚶', verbo: 'caminar',
@@ -95,7 +97,7 @@ export const DESAFIOS = [
 export function nuevaPartida({ modo = 'caminar', kg = 70, alturaCm = 165, metaKm = 0, fantasma = null, ahora = Date.now() } = {}) {
   return {
     modo, kg, alturaCm, metaKm, fantasma, inicio: ahora,
-    ruta: [], ultimo: null, metros: 0, segMov: 0, tiempoMs: 0, kcal: 0,
+    ruta: [], celdas: [], ultimo: null, metros: 0, segMov: 0, tiempoMs: 0, kcal: 0,
     puntaje: 0, combo: 1, monedas: 0, nivel: 0, metaLograda: false, mitad: false,
     pausaManual: false, pausaAuto: false, quietoDesde: null, tic: ahora,
     marcas: [[0, 0]], desafio: null, desafiosHechos: 0, desafiosTotal: 0, proximoDesafio: PRIMER_DESAFIO,
@@ -115,6 +117,12 @@ export function fantasmaEn(marcas, seg) {
     }
   }
   return marcas.at(-1)[1];           // el fantasma ya terminó: queda quieto en su final
+}
+
+/** Casilleros del pueblo que pisaste en esta partida (para "Mi pueblo"). */
+function sumarCeldas(est, a, b) {
+  est.celdas ??= [];
+  for (const k of celdasDeTramo([a.lat, a.lon], [b.lat, b.lon])) if (!est.celdas.includes(k)) est.celdas.push(k);
 }
 
 function sumarPuntos(est, n) { est.puntaje += Math.round(n); }
@@ -175,6 +183,7 @@ export function avanzar(est, p) {
   if (!est.ultimo) {
     est.ultimo = { lat: p.lat, lon: p.lon, acc: p.acc, t: p.t };
     est.ruta.push([p.lat, p.lon]);
+    sumarCeldas(est, est.ultimo, est.ultimo);
     return ev;
   }
   const dt = (p.t - est.ultimo.t) / 1000;
@@ -191,6 +200,7 @@ export function avanzar(est, p) {
   const antes = est.metros;
   est.metros += d;
   est.segMov += segMas;
+  sumarCeldas(est, est.ultimo, p);
   est.ultimo = { lat: p.lat, lon: p.lon, acc: p.acc, t: p.t };
   est.ruta.push([p.lat, p.lon]);
   if (est.pausaAuto) { est.pausaAuto = false; ev.push({ tipo: 'sigue' }); }
@@ -329,11 +339,65 @@ export function resumenFinal(est, anteriores = []) {
 }
 
 /** Elige el fantasma: tu salida más rápida del mismo modo de al menos 500 m. */
-export function elegirFantasma(salidas, modo) {
+export const CERCA_FANTASMA = 150;   // m: si saliste desde ahí, es "el mismo recorrido"
+
+/**
+ * El rival: tu salida más rápida del mismo modo. Con `desde` ({lat, lon}) se prefieren las que
+ * arrancaron cerca de ahí, así su sombra corre por el mismo camino (mismoLugar: true).
+ */
+export function elegirFantasma(salidas, modo, desde = null) {
   const ok = salidas.filter(s => s.modo === modo && s.km >= 0.5 && s.marcas?.length > 2 && s.segMov > 0);
   if (!ok.length) return null;
-  const mejor = ok.reduce((a, s) => (s.km * 1000 / s.segMov > a.km * 1000 / a.segMov ? s : a));
-  return { id: mejor.id, fecha: mejor.fecha, km: mejor.km, ritmo: mejor.ritmo, kmh: mejor.kmh, marcas: mejor.marcas };
+  const cerca = desde ? ok.filter(s => s.ruta?.length > 1 && distancia(desde, { lat: s.ruta[0][0], lon: s.ruta[0][1] }) <= CERCA_FANTASMA) : [];
+  const mejor = (cerca.length ? cerca : ok).reduce((a, s) => (s.km * 1000 / s.segMov > a.km * 1000 / a.segMov ? s : a));
+  return {
+    id: mejor.id, fecha: mejor.fecha, km: mejor.km, ritmo: mejor.ritmo, kmh: mejor.kmh, marcas: mejor.marcas,
+    ruta: mejor.ruta ?? [], mismoLugar: cerca.length > 0,
+  };
+}
+
+const largoDe = ruta => ruta.reduce((a, p, i) => (i ? a + distancia({ lat: ruta[i - 1][0], lon: ruta[i - 1][1] }, { lat: p[0], lon: p[1] }) : 0), 0);
+
+/** Punto a `metros` del inicio de una ruta. */
+function sobreRuta(ruta, metros) {
+  let acum = 0;
+  for (let i = 1; i < ruta.length; i++) {
+    const [la0, lo0] = ruta[i - 1], [la1, lo1] = ruta[i];
+    const d = distancia({ lat: la0, lon: lo0 }, { lat: la1, lon: lo1 });
+    if (d && acum + d >= metros) {
+      const f = Math.max(0, (metros - acum) / d);
+      return [la0 + (la1 - la0) * f, lo0 + (lo1 - lo0) * f];
+    }
+    acum += d;
+  }
+  return ruta.at(-1) ?? null;
+}
+
+/**
+ * Dónde dibujar la sombra del fantasma ahora. Devuelve { punto: [lat, lon], dif } con dif > 0 si va
+ * ADELANTE tuyo (en metros), o null.
+ * - Mismo recorrido: sobre su propio camino.
+ * - Otro lugar: si va atrás, sobre tu camino; si va adelante, en la dirección en la que venís.
+ */
+export function sombraFantasma(est) {
+  const f = est.fantasma;
+  if (!f?.marcas?.length || !est.ruta.length) return null;
+  const m = fantasmaEn(f.marcas, est.segMov);
+  const dif = Math.round(m - est.metros);
+  if (f.mismoLugar && f.ruta?.length > 1) {
+    // La ruta guardada está simplificada (un poco más corta): se escala para que llegue justo al final
+    const escala = largoDe(f.ruta) / (f.marcas.at(-1)[1] || 1);
+    return { punto: sobreRuta(f.ruta, m * escala), dif };
+  }
+  if (est.ruta.length < 2) return null;
+  if (dif <= 0) return { punto: sobreRuta(est.ruta, m * (largoDe(est.ruta) / (est.metros || 1))), dif };
+  const fin = est.ruta.at(-1);
+  let k = est.ruta.length - 2;
+  while (k > 0 && distancia({ lat: est.ruta[k][0], lon: est.ruta[k][1] }, { lat: fin[0], lon: fin[1] }) < 15) k -= 1;
+  const [la0, lo0] = est.ruta[k];
+  const d = distancia({ lat: la0, lon: lo0 }, { lat: fin[0], lon: fin[1] });
+  if (!d) return null;
+  return { punto: [fin[0] + ((fin[0] - la0) * dif) / d, fin[1] + ((fin[1] - lo0) * dif) / d], dif };
 }
 
 /** La fila que se guarda en `sesiones` (cuenta como actividad del día). */
@@ -345,7 +409,7 @@ export function filaSalida(est, r, { fecha, hora }) {
     modo: est.modo, nombre: `${m.nombre} ${km} km`, emoji: m.emoji,
     minutos: r.minutos, kcal: r.kcal, km: r.km, segMov: r.segMov, ritmo: r.ritmo, kmh: r.kmh, pasos: r.pasos,
     puntaje: r.puntaje, estrellas: r.estrellas, monedas: r.monedas, desafios: r.desafios,
-    ruta: simplificar(est.ruta), marcas: est.marcas,
+    ruta: simplificar(est.ruta), marcas: est.marcas, celdas: est.celdas ?? [],
   };
 }
 

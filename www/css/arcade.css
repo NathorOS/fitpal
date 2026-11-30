@@ -183,9 +183,59 @@ body.modo-arcade main { padding: calc(var(--s-3) + env(safe-area-inset-top)) var
 .mapa__yo-halo { fill: var(--arc-cian); opacity: .3; transform-box: fill-box; transform-origin: center; animation: arc-halo 1.4s ease-out infinite; }
 .mapa__yo-punto { fill: var(--arc-cian); stroke: #fff; stroke-width: 3; }
 @keyframes arc-halo { from { transform: scale(.6); opacity: .6; } to { transform: scale(1.6); opacity: 0; } }
-.mapa__fantasma-txt { font-size: 22px; text-anchor: middle; dominant-baseline: central; }
+/* La sombra del fantasma y su recorrido */
+.mapa__sombra { fill: none; stroke: #C9C4F5; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 9; opacity: .75; }
+.mapa__fantasma-piso { fill: #000; opacity: .45; }
+.mapa__fantasma-cuerpo { fill: rgba(201,196,245,.82); stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
+.mapa__fantasma-ojo { fill: var(--arc-bg); }
+.mapa__fantasma-marca--fuera { opacity: .8; }
+.mapa__fantasma-dif { fill: #fff; stroke: #000; stroke-width: 3.5; paint-order: stroke; font: 700 13px var(--font-display); text-anchor: middle; }
+/* Mi pueblo: casilleros y lugares */
+.mapa__celda { stroke-width: 1.5; }
+.mapa__celda--1 { fill: rgba(61,255,181,.30); stroke: var(--arc-neon); }
+.mapa__celda--2 { fill: rgba(255,106,213,.34); stroke: var(--arc-rosa); }
+.mapa__celda--3 { fill: rgba(255,210,63,.46); stroke: var(--arc-oro); }
+.arc__mapa .mapa__celda { fill-opacity: .55; stroke-opacity: .6; }   /* en la partida, que se vea la calle */
+.mapa__lugar { fill: var(--arc-panel); stroke: #fff; stroke-width: 2; }
+.mapa__lugar--tuyo path { stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; }
+.mapa__lugar--tuyo .mapa__bandera { fill: var(--arc-oro); stroke: #000; stroke-width: 1.5; }
+.mapa__lugar--tuyo circle { fill: var(--arc-oro); stroke: #000; stroke-width: 1.5; }
 .mapa__credito { position: absolute; right: 4px; bottom: 2px; z-index: 2; font: 500 10px/14px var(--font-sans); color: var(--arc-suave) !important;
   background: rgba(14,11,31,.75); padding: 0 4px; border-radius: 4px; text-decoration: none; }
+
+.arc__pop--neon { color: var(--arc-neon); font-size: 18px; }
+.arc__pueblo { display: flex; align-items: center; gap: var(--s-3); text-decoration: none; color: var(--arc-texto) !important; }
+.arc__pueblo b { display: block; color: var(--arc-neon); letter-spacing: .08em; }
+.arc__pueblo small { display: block; color: var(--arc-suave); font-family: var(--font-sans); }
+.arc__pueblo-dibujo { display: grid; grid-template-columns: repeat(3, 13px); gap: 3px; flex: none; }
+.arc__pueblo-dibujo i { width: 13px; height: 13px; border-radius: 3px; background: #000; box-shadow: inset 0 0 0 2px var(--arc-borde); }
+.arc__pueblo-dibujo i.si { background: var(--arc-neon); box-shadow: none; }
+.arc__pueblo-ir { margin-left: auto; font-size: 28px; color: var(--arc-oro); }
+.arc__pueblo-final { text-align: center; }
+.arc__pueblo-final b { display: block; color: var(--arc-neon); letter-spacing: .06em; }
+.arc__pueblo-final small { display: block; margin-top: 4px; color: var(--arc-suave); font-family: var(--font-sans); }
+
+.pueblo__rango { text-align: center; display: grid; gap: var(--s-2); }
+.pueblo__rango h2 + *, .pueblo__rango p { margin: 0; }
+.pueblo__rango p { font-family: var(--font-sans); color: var(--arc-suave); }
+.pueblo__caja { position: relative; height: 340px; border-radius: var(--r-md); overflow: hidden; box-shadow: inset 0 0 0 2px var(--arc-borde); }
+.pueblo__mapa { position: absolute; inset: 0; cursor: grab; }
+.pueblo__zoom { position: absolute; right: var(--s-2); top: var(--s-2); z-index: 3; display: grid; gap: var(--s-1); }
+.pueblo__zoom button { width: var(--tap-min); height: var(--tap-min); border: 0; border-radius: var(--r-sm); background: var(--arc-panel); color: var(--arc-texto);
+  font: 700 24px/1 var(--font-display); box-shadow: inset 0 0 0 2px var(--arc-borde), 0 3px 0 #000; cursor: pointer; }
+.pueblo__leyenda { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-3); list-style: none; margin: 0; padding: 0;
+  font: 600 var(--fs-xs)/1.3 var(--font-sans); color: var(--arc-suave); }
+.pueblo__leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.pueblo__leyenda .n1 { background: var(--arc-neon); } .pueblo__leyenda .n2 { background: var(--arc-rosa); } .pueblo__leyenda .n3 { background: var(--arc-oro); }
+.pueblo__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.pueblo__lugar button { display: flex; align-items: center; gap: var(--s-3); width: 100%; text-align: left; border: 0; border-radius: var(--r-sm); padding: var(--s-2) var(--s-3);
+  min-height: var(--tap-min); background: var(--arc-bg); color: var(--arc-texto); font: inherit; box-shadow: inset 0 0 0 2px var(--arc-borde); cursor: pointer; }
+.pueblo__lugar--tuyo button { box-shadow: inset 0 0 0 2px var(--arc-oro); }
+.pueblo__lugar b { display: block; font-size: var(--fs-sm); line-height: 1.25; overflow-wrap: anywhere; }
+.pueblo__lugar small { display: block; color: var(--arc-suave); font: 600 var(--fs-xs)/1.3 var(--font-sans); }
+.pueblo__marca { flex: none; font-size: 20px; }
+.pueblo__aviso { margin: 0; text-align: center; color: var(--arc-neon); font-family: var(--font-sans); }
+.pueblo__aviso:empty { display: none; }
 
 @media (max-width: 360px) {
   .arc__barra { grid-template-columns: 120px 1fr; }
