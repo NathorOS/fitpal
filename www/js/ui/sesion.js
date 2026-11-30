@@ -10,6 +10,7 @@ import { factorActividad } from '../actividad.js';
 import { rutinasPara, ejercicio, sugerir, ultimasMarcas, guardarSesion, kcalSesion } from '../entrenamiento.js';
 import { aviso } from './registrar.js';
 import { verMovimiento } from './ver-movimiento.js';
+import { esfuerzoHTML, conectarEsfuerzo } from './esfuerzo.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n, d = 1) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: d });
@@ -184,7 +185,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     if (!st.guardado && hechos.length) {
       st.guardado = true;
       const d = new Date();
-      await guardarSesion({
+      st.idSesion = await guardarSesion({
         fecha: fechaHoy(), hora: `${z(d.getHours())}:${z(d.getMinutes())}`, rutina: rutina.id, nombre: rutina.nombre,
         emoji: rutina.emoji, minutos, kcal, ejercicios: hechos,
       });
@@ -205,6 +206,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
             <ul class="lista-simple">${proximas.map(({ r, s }) => `<li><span>${ejercicio(r.id).emoji} ${esc(ejercicio(r.id).nombre)}</span>
               <b>${s.kg ? `${num(s.kg)} kg` : s.seg ? `${s.seg} s` : `${s.reps} reps`} ⬆️</b></li>`).join('')}</ul></div>` : ''}`
         : '<p class="ayuda" style="text-align:center">No se guardó nada porque no completaste ninguna serie.</p>'}
+        ${st.idSesion ? `<div class="tarjeta tarjeta--plana">${esfuerzoHTML(st.idSesion, st.esfuerzo)}</div>` : ''}
         <a class="btn" href="#/hoy" data-a="listo">Listo</a>
       </section>`;
     c.querySelector('h1').focus({ preventScroll: true });
@@ -212,6 +214,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     if (hechos.length) aviso(`💪 ${rutina.nombre}: ${minutos} min, +${suma} kcal a tu día.`);
   }
 
+  conectarEsfuerzo(c, (id, v) => { st.esfuerzo = v; });
   c.addEventListener('click', e => {
     const b = e.target.closest('[data-a]');
     if (!b) return;

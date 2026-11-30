@@ -31,6 +31,10 @@ export async function montar(contenedor) {
           ${ayudanteHTML('entrenador', dicho, { tam: 'grande' })}
           <a class="btn btn--secundario" href="#/entrenador">✨ Que del Giudice me arme una rutina</a>
         </div>
+        <div class="campos-2">
+          <a class="btn btn--secundario" href="#/plan">Planes con meta</a>
+          <a class="btn btn--secundario" href="#/partido">Modo partido</a>
+        </div>
         <section class="tarjeta">
           <h2 class="metrica__titulo">¿Con qué entrenás?</h2>
           <div class="seg" role="group" aria-label="Equipo" style="margin-top:8px">

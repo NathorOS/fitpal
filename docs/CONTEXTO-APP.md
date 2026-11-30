@@ -155,6 +155,21 @@ botón "MODO ARCADE" arriba del Entrenador; funciona **sin** clave de Gemini):
   teléfono pausa el GPS (lo resuelve la APK).
 - A la IA solo le llegan km, minutos, ritmo y kcal de las últimas salidas (`salidas_gps`), nunca coordenadas.
 
+**Salud, semana, juego y planes** (estilos en `extras.css`, íconos propios en `ui/iconos.js`):
+- **Chequeo** (`salud.js`, `#/salud`): sueño, ánimo y dolores del día (config `salud-<fecha>`) y esfuerzo 1–10
+  en cada sesión (`sesiones.esfuerzo`, también al terminar salida, entrenamiento, partido o plan). Carga =
+  minutos × esfuerzo; sugiere descansar o ir suave. Siempre orientativo.
+- **Resumen semanal** (`semana.js`, `#/semana?atras=N`): lunes a domingo, 5 objetivos y comparación. Nunca
+  premia comer de menos.
+- **Misiones del pueblo** (`misiones.js`): 5 por semana; cada 2 cumplidas se gana una cosa de `img/tienda`
+  para el cuarto (logros `pueblo-<lunes>-<id>`).
+- **Álbum** (`#/album`): logros, lugares y cosas del cuarto.
+- **Mapa del arcade:** tu personaje en lugar del punto; festeja al conquistar, subir de nivel o pasar al fantasma.
+- **Modo partido** (`partido.js`, `#/partido`): cronómetro, marcador y tus tantos; guarda en `sesiones`
+  (`fuente: 'partido'`); en curso en config `partido_en_curso`.
+- **Planes** (`planes.js`, `#/plan`): de cero a 5 km, caminar 45 min y pedalear 1 h; 3 sesiones por semana
+  guiadas con voz (config `plan_actual` y `plan_en_curso`).
+
 **Cuidado de los datos** (`respaldo.js`, BUG-011): al abrir se pide `navigator.storage.persist()` para que
 Chrome no borre IndexedDB por su cuenta; Perfil muestra si quedó protegido. Hoy pide guardar una copia
 (compartir a Drive, WhatsApp o mail) a los 2 días de empezar y después cada 7 (config `ultimo_respaldo`,

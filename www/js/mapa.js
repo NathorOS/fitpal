@@ -49,9 +49,9 @@ export function crearMapa(el, { conBaldosas = true } = {}) {
    * celdas: [{ minlat, minlon, maxlat, maxlon, nivel }] (el pueblo) · lugares: [{ punto, abierto }]
    * fantasma: { punto, dif } · sombra: recorrido del fantasma
    */
-  function mostrar({ ruta = [], centro = null, zoom = 17, monedas = [], fantasma = null, yo = true, celdas = [], lugares = [], sombra = [] } = {}) {
+  function mostrar({ ruta = [], centro = null, zoom = 17, monedas = [], fantasma = null, yo = true, celdas = [], lugares = [], sombra = [], avatar = null, festeja = false } = {}) {
     const ancho = el.clientWidth || 300, alto = el.clientHeight || 300;
-    ultimo = { ruta, centro, zoom, monedas, fantasma, yo, celdas, lugares, sombra };
+    ultimo = { ruta, centro, zoom, monedas, fantasma, yo, celdas, lugares, sombra, avatar, festeja };
     let z = zoom;
     let c = centro;
     if (!c) {
@@ -129,8 +129,23 @@ export function crearMapa(el, { conBaldosas = true } = {}) {
         <text class="mapa__fantasma-dif" y="-20">${fantasma.dif ? `${Math.abs(fantasma.dif)} m ${fantasma.dif > 0 ? 'adelante' : 'atrás'}` : 'al lado'}</text></g>`;
     }
     const fin = ruta.at(-1);
-    svg.querySelector('.mapa__yo').innerHTML = yo && fin
-      ? (([x, y]) => `<circle class="mapa__yo-halo" cx="${x}" cy="${y}" r="16"/><circle class="mapa__yo-punto" cx="${x}" cy="${y}" r="8"/>`)(aLocal(fin)) : '';
+    const cajaYo = svg.querySelector('.mapa__yo');
+    if (!yo || !fin) { cajaYo.innerHTML = ''; return; }
+    const [yx, yy] = aLocal(fin);
+    if (!avatar) {
+      cajaYo.removeAttribute('transform');
+      cajaYo.innerHTML = `<circle class="mapa__yo-halo" cx="${yx}" cy="${yy}" r="16"/><circle class="mapa__yo-punto" cx="${yx}" cy="${yy}" r="8"/>`;
+      return;
+    }
+    // Con personaje: la imagen se crea una sola vez (si no, parpadea) y después solo se mueve
+    let img = cajaYo.querySelector('image');
+    if (!img) {
+      cajaYo.innerHTML = '<circle class="mapa__yo-halo" cx="0" cy="0" r="18"/><circle class="mapa__yo-punto" cx="0" cy="0" r="6"/><image class="mapa__avatar" x="-30" y="-76" width="60" height="80" preserveAspectRatio="xMidYMax meet"/>';
+      img = cajaYo.querySelector('image');
+    }
+    cajaYo.setAttribute('transform', `translate(${yx.toFixed(1)} ${yy.toFixed(1)})`);
+    cajaYo.classList.toggle('mapa__yo--festeja', festeja);
+    if (img.getAttribute('href') !== avatar) img.setAttribute('href', avatar);
   }
 
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => ultimo && mostrar(ultimo)) : null;

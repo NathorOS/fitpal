@@ -10,6 +10,7 @@ import {
 } from './personaje-estado.js';
 import { situacionAlAbrir } from './frases.js';
 import { MINIMO_KCAL } from './calculos.js';
+import { premiosPueblo } from './misiones.js';
 
 const esActividad = s => s.tipo === 'actividad' || s.tipo === 'entrenamiento';
 
@@ -105,7 +106,7 @@ export function estadoDeHoy(d, ahora = new Date()) {
   const cofreAbierto = d.logros.some(x => x.id === `cofre-${semanaDe(ahora)[0]}`);
   return {
     ...pj, pose, situacion, racha: laRacha, rachaCortada: cortada, diasSinEntrar, retos, kcal, metaKcal, aguaMl,
-    premios: premiosGanados(d.logros),
+    premios: [...premiosGanados(d.logros), ...premiosPueblo(d.logros)],
     cofre: !cofreAbierto && cofreDisponible({ retosSemanalesHechos: semanalesHechos, esDomingo: ahora.getDay() === 0 }),
   };
 }

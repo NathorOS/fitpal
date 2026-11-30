@@ -3,6 +3,8 @@ import { crearMapa, aPixel, aLatLon, zoomQueEntra } from '../mapa.js';
 import { salidas } from '../salida.js';
 import { territorio, limitesDe, nivelDe, rango, estadoLugares, lugaresGuardados, buscarLugares, tipoLugar } from '../pueblo.js';
 import { confeti } from './festejo.js';
+import { sincronizarMisiones, POR_PREMIO, misionesGanadas, premiosPueblo, PREMIOS_PUEBLO } from '../misiones.js';
+import { ico } from './iconos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Number(n).toLocaleString('es-AR');
@@ -18,6 +20,22 @@ export async function montar(contenedor) {
   const celdas = [...tierra].map(([k, v]) => ({ ...limitesDe(k), nivel: nivelDe(v) }));
   let lugares = await lugaresGuardados();
   let mapa = null, centro = null, zoom = 16, aviso = '', buscando = false, verTodos = false;
+  let semana = await sincronizarMisiones();
+
+  function htmlMisiones() {
+    const ganadas = misionesGanadas(semana.logros);
+    const proximo = PREMIOS_PUEBLO[premiosPueblo(semana.logros).length];
+    return `<section class="arc__panel pila-chica" aria-labelledby="t-mis">
+      <h2 id="t-mis">MISIONES DE LA SEMANA</h2>
+      <ul class="objetivos">${semana.misiones.map(m => `<li class="${m.hecha ? 'hecho' : ''}">
+        <span class="objetivos__marca">${ico(m.hecha ? 'check' : m.icono)}</span>
+        <span>${m.titulo}${m.ayuda ? `<small>${m.ayuda}</small>` : ''}</span>
+        <b>${m.valor}/${m.meta}<span class="visualmente-oculto">${m.hecha ? ' cumplida' : ''}</span></b></li>`).join('')}</ul>
+      ${proximo ? `<p class="arc__premio"><img src="img/tienda/${proximo.id}.webp" alt="" width="56" height="56">
+        <span>Próximo premio: <b>${proximo.nombre}</b><br>Faltan ${POR_PREMIO - (ganadas % POR_PREMIO)} misiones</span></p>` : '<p class="arc__neon">¡Ya ganaste todo lo del pueblo para tu cuarto!</p>'}
+      <a class="arc__btn" href="#/album?ver=lugares">${ico('estrella')} VER MI ÁLBUM</a>
+    </section>`;
+  }
 
   const centroDe = l => [(l.minlat + l.maxlat) / 2, (l.minlon + l.maxlon) / 2];
   const ultima = lista.find(s => s.ruta?.length);
@@ -68,6 +86,7 @@ export async function montar(contenedor) {
           <div><dt>DOMINADAS</dt><dd>${num(celdas.filter(k => k.nivel === 3).length)}</dd></div>
         </dl>
       </section>
+      ${htmlMisiones()}
       ${hayMapa ? `<div class="pueblo__caja">
         <div class="pueblo__mapa" id="mapa-pueblo"></div>
         <div class="pueblo__zoom"><button data-zoom="1" aria-label="Acercar el mapa">+</button><button data-zoom="-1" aria-label="Alejar el mapa">−</button></div>
@@ -125,6 +144,7 @@ export async function montar(contenedor) {
       if (!donde) { aviso = 'No pude saber dónde estás. Activá la ubicación o hacé primero una salida.'; return; }
       const r = await buscarLugares(donde.lat, donde.lon);
       lugares = r.todos;
+      semana = await sincronizarMisiones();
       centro = null;
       aviso = r.nuevos ? `Encontré ${r.nuevos} lugares cerca.` : 'No encontré lugares con nombre cerca de ahí.';
     } catch (err) {
@@ -160,4 +180,5 @@ export async function montar(contenedor) {
 
   pintar();
   c.querySelector('h1').focus({ preventScroll: true });
+  if (semana.nuevas.length) setTimeout(() => confeti(c.querySelector('.objetivos li.hecho'), { cantidad: 24 }), 300);
 }

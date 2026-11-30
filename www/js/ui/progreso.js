@@ -66,6 +66,11 @@ export async function montar(c, params = new URLSearchParams()) {
         </div>
       </header>
 
+      <div class="campos-2">
+        <a class="btn btn--secundario" href="#/semana">Resumen de la semana</a>
+        <a class="btn btn--secundario" href="#/salud">Chequeo de salud</a>
+      </div>
+
       <div class="fichas">
         <div class="ficha"><span class="ficha__num">🔥 ${laRacha}</span><span class="ficha__txt">${laRacha === 1 ? 'día seguido' : 'días seguidos'} anotando</span></div>
         <div class="ficha"><span class="ficha__num">${diasAnotados}/${n}</span><span class="ficha__txt">días con comidas anotadas</span></div>

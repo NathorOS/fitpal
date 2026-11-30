@@ -64,7 +64,8 @@ export async function montar(c) {
         <ul class="retos">${semanales.map(fila).join('')}</ul>
       </section>
       <section class="tarjeta" aria-labelledby="r-logros">
-        <div class="metrica__fila"><h2 class="metrica__titulo" id="r-logros">Mis logros</h2><span class="chip">${ganados.size} de ${insignias.length}</span></div>
+        <div class="metrica__fila"><h2 class="metrica__titulo" id="r-logros">Mis logros</h2><span class="chip">${insignias.filter(([id]) => ganados.has(id)).length} de ${insignias.length}</span></div>
+        <a class="btn btn--secundario" href="#/album">Abrir mi álbum de figuritas</a>
         <ul class="insignias">${insignias.map(([id, nombre]) => `<li class="${ganados.has(id) ? 'ganada' : ''}">
           <img src="img/insignias/${id}.webp" alt="" width="72" height="72" loading="lazy">
           <span>${esc(nombre)}</span><span class="visualmente-oculto">${ganados.has(id) ? ': ganada' : ': todavía no'}</span></li>`).join('')}</ul>

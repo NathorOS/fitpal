@@ -3,6 +3,10 @@
 import { obtener } from '../db.js';
 import { imgAyudante } from './ayudante.js';
 import { verMovimiento } from './ver-movimiento.js';
+import { urlPersonaje, personajeActual } from './pj.js';
+import { archivoPersonaje } from '../personaje-estado.js';
+import { esfuerzoHTML, conectarEsfuerzo } from './esfuerzo.js';
+import { sincronizarMisiones } from '../misiones.js';
 import { territorio, limitesDe, nivelDe, lugaresGuardados, tocaLugar, rango } from '../pueblo.js';
 import { pesoActual } from '../objetivo.js';
 import { factorActividad } from '../actividad.js';
@@ -58,6 +62,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     const propias = frescas.filter(k => !mias.has(k));
     if (!propias.length) return;
     nuevas += propias.length;
+    if (avisar) festejar();
     if (avisar) pop(propias.length > 1 ? `+${propias.length} CUADRAS` : '¡CUADRA TUYA!', 'arc__pop--neon');
     for (const l of lugares) {
       if (abiertos.has(l.id) || !propias.some(k => tocaLugar(k, l))) continue;
@@ -70,6 +75,15 @@ export async function montar(contenedor, params = new URLSearchParams()) {
   }
 
   const vivo = () => c.isConnected || (limpiar(), false);
+
+  // Tu personaje en el mapa (corriendo, quieto o festejando)
+  const avatares = {};
+  let poseDibujada = '', festejaHasta = 0, misionesHechas = [], cosasGanadas = [];
+  const pj = personajeActual();
+  for (const pose of ['entrenando', 'contento', 'festejando']) {
+    urlPersonaje(archivoPersonaje({ etapa: pj.etapa, pose, limpieza: pj.limpieza }), pj.equipo).then(u => { avatares[pose] = u; });
+  }
+  const festejar = () => { festejaHasta = Date.now() + 2600; };
 
   function limpiar() {
     if (watchId != null) navigator.geolocation?.clearWatch(watchId);
@@ -264,14 +278,19 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     return [...new Set([...mias.keys(), ...ahora])].map(k => ({ ...limitesDe(k), nivel: nivelDe((mias.get(k) ?? 0) + (ahora.has(k) ? 1 : 0)) }));
   }
 
+  const poseMapa = () => (Date.now() < festejaHasta ? 'festejando' : est.pausaManual || est.pausaAuto ? 'contento' : 'entrenando');
+
   function dibujarMapa() {
     if (!mapa || !est) return;
+    poseDibujada = poseMapa();
     const m = MODOS[est.modo];
     const fin = est.ruta.at(-1) ?? (ultimoFix ? [ultimoFix.lat, ultimoFix.lon] : null);
     if (!fin) return;
     mapa.mostrar({
       ruta: est.ruta.length ? est.ruta : [fin], centro: fin, zoom: m.id === 'bici' ? 16 : 17, monedas: monedasPos,
       fantasma: sombraFantasma(est), sombra: est.fantasma?.mismoLugar ? est.fantasma.ruta : [], celdas: celdasMapa(),
+      festeja: Date.now() < festejaHasta,
+      avatar: avatares[poseMapa()],
     });
   }
 
@@ -301,6 +320,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
 
   function manejar(eventos) {
     for (const e of eventos) {
+      if (['nivel', 'meta', 'desafio-logrado', 'pasaste-fantasma'].includes(e.tipo)) festejar();
       switch (e.tipo) {
         case 'moneda':
           ruido('moneda'); pop(`+${e.puntos}`); navigator.vibrate?.(25);
@@ -387,7 +407,8 @@ export async function montar(contenedor, params = new URLSearchParams()) {
       const ahora = Date.now();
       manejar(tic(est, ahora));
       actualizar();
-      if (est.fantasma) dibujarMapa();           // la sombra sigue corriendo aunque no llegue un punto nuevo
+      // La sombra sigue corriendo aunque no llegue un punto nuevo; si no hay, se redibuja solo al cambiar la pose
+      if (est.fantasma || poseMapa() !== poseDibujada) dibujarMapa();
       if (ahora - ultimoGuardado > 10000) { ultimoGuardado = ahora; guardarEnCurso(est).catch(() => {}); }
     }, 1000);
   }
@@ -488,6 +509,10 @@ export async function montar(contenedor, params = new URLSearchParams()) {
         <small>Se ${nuevas === 1 ? 'guarda' : 'guardan'} junto con la partida.</small></p>` : ''}
       ${soloVer ? `<div class="arc__fila"><a class="arc__btn arc__btn--oro" href="#/salida">VOLVER</a></div>`
         : guardadoId ? `<div class="arc__panel pila-chica"><p class="arc__neon" role="status">💾 ¡Partida guardada! Sumaste ${num(sumaHoy)} kcal a tu día.</p>
+            ${misionesHechas.map(x => `<p class="arc__oro">¡Misión cumplida! ${esc(x.titulo)}</p>`).join('')}
+            ${cosasGanadas.map(x => `<p class="arc__premio"><img src="img/${x.carpeta}/${x.id}.webp" alt="" width="56" height="56"><span>Nuevo para tu cuarto: <b>${esc(x.nombre)}</b></span></p>`).join('')}
+            ${esfuerzoHTML(guardadoId, est?.esfuerzo)}
+            <a class="arc__btn" href="#/compartir?salida=${guardadoId}">Compartir esta salida</a>
             <div class="arc__fila"><button class="arc__btn arc__btn--oro" data-a="otra">▶ JUGAR OTRA</button><a class="arc__btn" href="#/hoy">VER MI DÍA</a></div></div>`
           : corto ? `<p>No llegaste a moverte 20 metros, así que no hay nada para guardar.</p>
             <div class="arc__fila"><button class="arc__btn arc__btn--oro" data-a="descartar">VOLVER</button></div>`
@@ -532,6 +557,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
   }
 
   // ------------------------------------------------------------------ toques
+  conectarEsfuerzo(c, (id, v) => { if (est) est.esfuerzo = v; });
   let toqueBolsillo = 0;
   c.addEventListener('click', async e => {
     // Modo bolsillo: dos toques seguidos para volver
@@ -595,6 +621,9 @@ export async function montar(contenedor, params = new URLSearchParams()) {
       b.disabled = true;
       guardadoId = await guardarSalida(est, resumen);
       verMovimiento();
+      const m = await sincronizarMisiones().catch(() => null);
+      misionesHechas = m?.nuevas ?? [];
+      cosasGanadas = m?.premios ?? [];
       lista = await salidas();
       return pintar();
     }
