@@ -77,7 +77,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
       ${st.foto ? `<img class="ia__foto ia__foto--chica" src="${st.foto.url}" alt="Tu foto">` : ''}
       ${res.comentario ? ayudanteHTML('chef', 'consejo', { texto: res.comentario }) : ''}
       <ul class="filas">${res.items.map(it => `<li class="fila"><span class="fila__principal" style="cursor:default">
-        <span class="fila__emoji" aria-hidden="true">${comidaImg(it.emoji)}</span>
+        <span class="fila__emoji" aria-hidden="true">${comidaImg(it.emoji, it.nombre)}</span>
         <span class="fila__texto"><b>${esc(it.nombre)}</b>
           <small>${num(it.g)} g · ${num(it.kcal)} kcal · ${it.fuente === 'base' ? '✓ de la base' : 'estimado'}${it.confianza === 'baja' ? ' · dudoso' : ''}</small></span></span></li>`).join('')}</ul>
       <p class="resumen-kcal">Total ≈ <b>${num(total.kcal)} kcal</b> · P ${num(total.prot)} · C ${num(total.carb)} · G ${num(total.grasa)} g</p>

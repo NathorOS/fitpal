@@ -1,6 +1,8 @@
 // Íconos propios dibujados en SVG (trazo grueso, como historieta), en lugar de emojis:
 // se ven iguales en todos los teléfonos y toman el color del texto. Son decorativos (aria-hidden).
 
+import { fotoDe } from '../fotos.js';
+
 const T = {
   play: '<path class="r" d="M7 4.5 20 12 7 19.5Z"/>',
   pausa: '<path d="M8 5v14M16 5v14" stroke-width="4"/>',
@@ -78,7 +80,7 @@ export const icoActividad = (id, clase = '') => ico(ACTIVIDAD[id] ?? 'corredor',
 /** Ícono de una actividad guardada (anotada a mano, del arcade, de un partido, de un plan o una rutina). */
 export const icoSesion = (s, clase = '') => (s.tipo === 'entrenamiento' ? ico('pesa', clase) : icoActividad(s.actividad ?? s.modo, clase));
 
-// Dibujo de una comida: primero el justo (pizza, papas, choripán…); si no, el de su grupo; si no, un plato.
+// Imagen de una comida: la foto real si la hay; si no, el dibujo: primero el justo (pizza, papas, choripán…); si no, el de su grupo; si no, un plato.
 const JUSTO = {
   '🍕': 'escena/vicio-pizza', '🍟': 'escena/vicio-papas', '🌭': 'escena/vicio-choripan', '🍺': 'escena/vicio-cerveza', '🍷': 'escena/vicio-vino',
   '🥤': 'escena/vicio-gaseosa', '🍌': 'escena/sano-banana', '🍎': 'escena/sano-manzana', '🍏': 'escena/sano-manzana', '🥗': 'escena/sano-ensalada',
@@ -96,9 +98,14 @@ const GRUPO = [
   ['iconos/alim-legumbres', '🫘🥜🌰🥫🍲🥘🥣🌻'],
   ['iconos/proteina', '🍳🥚'],
 ];
-export function rutaComida(emoji) {
+export function rutaComida(emoji, nombre = '') {
+  const foto = fotoDe(nombre);                       // primero, la foto real de esa comida
+  if (foto) return `comidas/${foto}`;
   const e = String(emoji ?? '').replace(/\uFE0F/g, '');
   return JUSTO[e] ?? GRUPO.find(([, lista]) => e && lista.includes(e))?.[0] ?? 'iconos/alimento-propio';
 }
-export const comidaImg = (emoji, tam = 40, clase = 'dibujo') =>
-  `<img class="${clase}" src="img/${rutaComida(emoji)}.webp" alt="" width="${tam}" height="${tam}" loading="lazy">`;
+export const esRutaFoto = ruta => ruta.startsWith('comidas/');
+export function comidaImg(emoji, nombre = '', tam = 40) {
+  const ruta = rutaComida(emoji, nombre);
+  return `<img class="dibujo${esRutaFoto(ruta) ? ' foto-comida' : ''}" src="img/${ruta}.webp" alt="" width="${tam}" height="${tam}" loading="lazy">`;
+}

@@ -1,5 +1,5 @@
 // Subí este número cada vez que cambies archivos (nathorfit-v5, v6, ...)
-const CACHE = 'nathorfit-v30';
+const CACHE = 'nathorfit-v31';
 
 // "Cascarón" de la app. Las vistas de js/ui/ se cargan con import() dinámico,
 // así que TIENEN que estar acá o la app no abre en modo avión.
@@ -20,6 +20,7 @@ const ARCHIVOS = [
   './js/ui/entrenador.js', './js/salida.js', './js/respaldo.js', './js/mapa.js', './js/sonido.js', './js/ui/salida.js', './js/pueblo.js', './js/ui/pueblo.js',
   './js/ui/iconos.js', './js/ui/esfuerzo.js', './js/salud.js', './js/ui/salud.js', './js/semana.js', './js/ui/semana.js',
   './js/misiones.js', './js/ui/album.js', './js/partido.js', './js/ui/partido.js', './js/planes.js', './js/ui/plan.js', './js/compartir.js', './js/ui/compartir.js',
+  './js/fotos.js', './js/datos/creditos-fotos.js', './js/ui/creditos.js',
   './js/ui/progreso.js', './js/ui/perfil.js', './js/ui/onboarding.js',
   './js/escena.js', './js/marca.js', './js/personaje.js', './js/ui/rueda.js', './js/ui/imc.js', './js/ui/datos.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
