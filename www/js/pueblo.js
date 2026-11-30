@@ -70,13 +70,14 @@ export function rango(cuadras) {
 }
 
 export const ALCANCE = 60;               // m: pasar a esta distancia alcanza (no hace falta entrar)
+export const ALCANCE_DESTACADO = 120;    // m: los destacados suelen ser un solo punto en el mapa
 
 /** ¿Pisar este casillero cuenta como pasar por el lugar? */
 export function tocaLugar(clave, l) {
   const c = limitesDe(clave);
   const lat = (c.minlat + c.maxlat) / 2, lon = (c.minlon + c.maxlon) / 2;
   const cercaLat = Math.min(Math.max(lat, l.minlat), l.maxlat), cercaLon = Math.min(Math.max(lon, l.minlon), l.maxlon);
-  return metrosEntre(lat, lon, cercaLat, cercaLon) <= ALCANCE;
+  return metrosEntre(lat, lon, cercaLat, cercaLon) <= (l.destacado ? ALCANCE_DESTACADO : ALCANCE);
 }
 
 /** Cada lugar con sus visitas (salidas que pasaron cerca) y su nivel. */
@@ -88,66 +89,166 @@ export function estadoLugares(lugares, salidas) {
   });
 }
 
-// --- Lugares del pueblo (datos de OpenStreetMap) ---
+// --- Lugares del pueblo: destacados con foto (Wikipedia) y el resto del mapa (OpenStreetMap) ---
 const TIPOS = [
-  { id: 'plaza', nombre: 'Plaza o parque', filtro: ['["leisure"~"^(park|garden)$"]', '["place"="square"]'], es: t => /^(park|garden)$/.test(t.leisure) || t.place === 'square' },
-  { id: 'deporte', nombre: 'Club o cancha', filtro: ['["leisure"~"^(sports_centre|stadium|pitch|track)$"]', '["club"="sport"]'], es: t => /^(sports_centre|stadium|pitch|track)$/.test(t.leisure) || t.club === 'sport' },
-  { id: 'estudio', nombre: 'Escuela o biblioteca', filtro: ['["amenity"~"^(school|university|library)$"]'], es: t => /^(school|university|library)$/.test(t.amenity) },
-  { id: 'cultura', nombre: 'Lugar con historia', filtro: ['["tourism"~"^(museum|attraction|viewpoint)$"]', '["historic"~"^(monument|memorial|building)$"]', '["amenity"~"^(townhall|theatre|arts_centre|place_of_worship)$"]'], es: t => Boolean(t.tourism || t.historic) || /^(townhall|theatre|arts_centre|place_of_worship)$/.test(t.amenity) },
-  { id: 'estacion', nombre: 'Estación o terminal', filtro: ['["railway"="station"]', '["amenity"="bus_station"]'], es: t => t.railway === 'station' || t.amenity === 'bus_station' },
+  { id: 'plaza', nombre: 'Plaza o parque', tags: ['leisure:park', 'leisure:garden', 'place:square', 'leisure:nature_reserve'] },
+  { id: 'deporte', nombre: 'Club o cancha', tags: ['leisure:sports_centre', 'leisure:stadium', 'leisure:pitch', 'leisure:track', 'club:sport'] },
+  { id: 'estudio', nombre: 'Escuela o biblioteca', tags: ['amenity:school', 'amenity:university', 'amenity:library'] },
+  { id: 'cultura', nombre: 'Lugar con historia', tags: ['tourism:museum', 'tourism:attraction', 'tourism:viewpoint', 'historic:monument', 'historic:memorial', 'amenity:townhall', 'amenity:theatre', 'amenity:arts_centre', 'amenity:place_of_worship'] },
+  { id: 'estacion', nombre: 'Estación o terminal', tags: ['railway:station', 'amenity:bus_station'] },
 ];
 export const tipoLugar = id => TIPOS.find(t => t.id === id)?.nombre ?? 'Lugar';
+export const TIPOS_LUGAR = TIPOS.map(({ id, nombre }) => ({ id, nombre }));
+const tipoDeTag = tag => TIPOS.find(t => t.tags.includes(tag))?.id ?? null;
 
-export const RADIO_BUSQUEDA = 2000;
 export const MAX_LUGARES = 200;
+const redondo = v => v.toFixed(3);       // ~100 m: es lo único que sale del teléfono
+const sinTildes = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
-/** Consulta para el servidor de lugares. La posición va redondeada a ~100 m. */
-export function consultaLugares(lat, lon, radio = RADIO_BUSQUEDA) {
-  const a = `(around:${radio},${lat.toFixed(3)},${lon.toFixed(3)})["name"]`;
-  return `[out:json][timeout:25];(${TIPOS.flatMap(t => t.filtro).map(f => `nwr${a}${f};`).join('')});out tags bb 400;`;
+/** Dirección de búsqueda en Photon (datos de OpenStreetMap). */
+export function urlMapa(lat, lon) {
+  const tags = TIPOS.flatMap(t => t.tags).map(t => `&osm_tag=${t}`).join('');
+  return `https://photon.komoot.io/reverse?lat=${redondo(lat)}&lon=${redondo(lon)}&radius=5&limit=60${tags}`;
 }
 
-/** Convierte la respuesta en lugares limpios, sin repetidos y del más cercano al más lejano. */
-export function leerLugares(json, lat, lon) {
-  const vistos = new Set();
+export function leerMapa(json) {
   const out = [];
-  for (const e of json?.elements ?? []) {
-    const nombre = String(e.tags?.name ?? '').trim().slice(0, 60);
-    const tipo = TIPOS.find(t => t.es(e.tags ?? {}));
-    const b = e.bounds ?? (e.lat != null ? { minlat: e.lat, maxlat: e.lat, minlon: e.lon, maxlon: e.lon } : null);
-    if (!nombre || !tipo || !b || vistos.has(nombre.toLowerCase())) continue;
-    if (![b.minlat, b.maxlat, b.minlon, b.maxlon].every(Number.isFinite)) continue;
-    vistos.add(nombre.toLowerCase());
-    out.push({ id: `${e.type}/${e.id}`, nombre, tipo: tipo.id, minlat: b.minlat, maxlat: b.maxlat, minlon: b.minlon, maxlon: b.maxlon });
+  for (const f of json?.features ?? []) {
+    const p = f.properties ?? {};
+    const nombre = String(p.name ?? '').trim().slice(0, 60);
+    const tipo = tipoDeTag(`${p.osm_key}:${p.osm_value}`);
+    const [lon, lat] = f.geometry?.coordinates ?? [];
+    if (!nombre || !tipo || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const [minlon, maxlat, maxlon, minlat] = Array.isArray(p.extent) && p.extent.every(Number.isFinite) ? p.extent : [lon, lat, lon, lat];
+    out.push({ id: `${p.osm_type}/${p.osm_id}`, nombre, tipo, minlat, maxlat, minlon, maxlon });
   }
-  const lejos = l => metrosEntre(lat, lon, (l.minlat + l.maxlat) / 2, (l.minlon + l.maxlon) / 2);
-  return out.sort((a, b) => lejos(a) - lejos(b)).slice(0, MAX_LUGARES);
+  return out;
 }
 
-/** Suma lugares nuevos a los ya guardados (por si buscás en otro barrio). */
+/** Dirección de búsqueda de artículos de Wikipedia cerca (hasta 10 km), con su foto. */
+export function urlDestacados(lat, lon) {
+  return 'https://es.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch'
+    + `&ggscoord=${redondo(lat)}%7C${redondo(lon)}&ggsradius=10000&ggslimit=50`
+    + '&prop=coordinates%7Cpageimages%7Cdescription&colimit=max&pilimit=50&piprop=thumbnail%7Cname&pithumbsize=480';
+}
+
+// De Wikipedia solo sirven los lugares que se pueden visitar (nada de empresas, hechos históricos ni pueblos enteros)
+const NO_ES_LUGAR = /^(entidad|banco|empresa|compania|autoridad|regulador|agencia|antigua agencia|organismo|institucion|asociacion|principal|asentamiento|ciudad|localidad|municipio|partido|departamento|barrio|provincia|pais|region|area|aglomeracion|bombardeo|batalla|atentado|incendio|masacre|accidente|avenida|calle|ruta|autopista|linea|grupo|gobierno|poder|partido politico|diario|revista|radio|canal|persona|futbolista|escritor|politico)\b/;
+const CLASES = [
+  ['plaza', /\b(plaza|plazoleta|parque|paseo|reserva|laguna|lago|rio|arroyo|playa|balneario|costanera|bosque|jardin|isla|dique|sierra|cerro|cascada)\b/],
+  ['deporte', /\b(estadio|club|cancha|polideportivo|autodromo|hipodromo|velodromo)\b/],
+  ['estacion', /\b(estacion|terminal|apeadero|aeropuerto|puerto)\b/],
+  ['estudio', /\b(escuela|colegio|universidad|facultad|biblioteca|instituto|laboratorio)\b/],
+  ['cultura', /\b(museo|monumento|iglesia|catedral|basilica|capilla|templo|santuario|parroquia|teatro|palacio|cabildo|castillo|fuerte|faro|puente|cementerio|mercado|estancia|casa|edificio|torre|obelisco|piramide|mural|escultura|centro cultural|mirador|pasaje|galeria|aduana|hotel)\b/],
+];
+const FOTO_NO = /(logo|escudo|emblema|bandera|mapa|map|seal|coat)|\.svg$/i;
+/** Solo fotos servidas por Wikimedia (una copia de seguridad editada a mano no puede meter otra dirección). */
+export const esFotoWiki = u => typeof u === 'string' && /^https:\/\/(upload|thumb)\.wikimedia\.org\/[^"'<>\s]+$/.test(u);
+
+export function leerDestacados(json) {
+  const out = [];
+  for (const p of Object.values(json?.query?.pages ?? {})) {
+    const nombre = String(p.title ?? '').trim();
+    const c = p.coordinates?.[0];
+    if (!nombre || !Number.isFinite(c?.lat) || !Number.isFinite(c?.lon)) continue;
+    const desc = sinTildes(p.description);
+    if (NO_ES_LUGAR.test(desc)) continue;
+    // Primero lo que dice el nombre ("Estación X", "Plaza Y") y después la descripción
+    const tipo = (CLASES.find(([, re]) => re.test(sinTildes(nombre))) ?? CLASES.find(([, re]) => re.test(desc)))?.[0];
+    if (!tipo) continue;
+    const conFoto = esFotoWiki(p.thumbnail?.source) && !FOTO_NO.test(p.pageimage ?? '');
+    out.push({
+      id: `wiki/${p.pageid}`, nombre: nombre.replace(/\s*\([^)]*\)$/, '').slice(0, 60), tipo, destacado: true,
+      detalle: String(p.description ?? '').slice(0, 120),
+      ...(conFoto ? { foto: p.thumbnail.source, archivo: String(p.pageimage ?? '') } : {}),
+      minlat: c.lat, maxlat: c.lat, minlon: c.lon, maxlon: c.lon,
+    });
+  }
+  return out;
+}
+
+const centroDe = l => [(l.minlat + l.maxlat) / 2, (l.minlon + l.maxlon) / 2];
+const distanciaEntre = (a, b) => metrosEntre(...centroDe(a), ...centroDe(b));
+
+/**
+ * Junta destacados y lugares del mapa: sin repetidos (mismo nombre a menos de 400 m), los destacados primero y
+ * cada grupo del más cercano al más lejano. Un destacado que también está en el mapa toma su contorno.
+ */
+export function mezclarLugares(destacados, mapa, lat, lon) {
+  const yo = { minlat: lat, maxlat: lat, minlon: lon, maxlon: lon };
+  const orden = lista => [...lista].sort((a, b) => distanciaEntre(yo, a) - distanciaEntre(yo, b));
+  const out = [];
+  const igual = (a, b) => sinTildes(a.nombre) === sinTildes(b.nombre) && distanciaEntre(a, b) < 400;
+  for (const l of [...orden(destacados), ...orden(mapa)]) {
+    const ya = out.find(x => igual(x, l));
+    if (!ya) { out.push({ ...l }); continue; }
+    if (ya.destacado && !l.destacado) {
+      ya.minlat = Math.min(ya.minlat, l.minlat); ya.maxlat = Math.max(ya.maxlat, l.maxlat);
+      ya.minlon = Math.min(ya.minlon, l.minlon); ya.maxlon = Math.max(ya.maxlon, l.maxlon);
+    }
+  }
+  return out.slice(0, MAX_LUGARES);
+}
+
+/** Suma lugares nuevos a los ya guardados (por si buscás en otro barrio). Los que agregaste vos no se pierden. */
 export function unirLugares(guardados, nuevos) {
   const m = new Map(guardados.map(l => [l.id, l]));
   nuevos.forEach(l => m.set(l.id, l));
-  return [...m.values()].slice(-MAX_LUGARES * 2);
+  const todos = [...m.values()];
+  const mios = todos.filter(l => l.mio);
+  return [...mios, ...todos.filter(l => !l.mio).slice(-(MAX_LUGARES * 2 - mios.length))];
+}
+
+/** Un lugar que agregás vos, parado en el lugar. */
+export function lugarPropio(nombre, tipo, lat, lon, ahora = Date.now()) {
+  const n = String(nombre ?? '').trim().slice(0, 40);
+  if (!n || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  return { id: `mio/${ahora}`, nombre: n, tipo: TIPOS.some(t => t.id === tipo) ? tipo : 'plaza', mio: true, minlat: lat, maxlat: lat, minlon: lon, maxlon: lon };
 }
 
 // ---------------------------------------------------------------------------
 const db = () => import('./db.js');
 const CLAVE = 'pueblo_lugares';
-export const SERVIDOR_LUGARES = 'https://overpass-api.de/api/interpreter';
 
 export async function lugaresGuardados() {
   const { obtener } = await db();
   return (await obtener('config', CLAVE))?.valor ?? [];
 }
-
-/** Busca los lugares alrededor de un punto, los guarda en el teléfono y devuelve la lista completa. */
-export async function buscarLugares(lat, lon, pedir = fetch) {
-  const res = await pedir(SERVIDOR_LUGARES, { method: 'POST', body: new URLSearchParams({ data: consultaLugares(lat, lon) }) });
-  if (!res.ok) throw new Error(`El servidor de lugares respondió ${res.status}`);
-  const nuevos = leerLugares(await res.json(), lat, lon);
-  const todos = unirLugares(await lugaresGuardados(), nuevos);
+async function guardarLugares(valor) {
   const { guardar } = await db();
-  await guardar('config', { clave: CLAVE, valor: todos });
-  return { todos, nuevos: nuevos.length };
+  await guardar('config', { clave: CLAVE, valor });
+}
+
+async function traerJSON(url, pedir) {
+  const corte = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(25000) } : {};
+  const res = await pedir(url, corte);
+  if (!res.ok) throw new Error(`El servidor respondió ${res.status}`);
+  return res.json();
+}
+
+/**
+ * Busca los lugares alrededor de un punto en los dos servicios a la vez: alcanza con que conteste uno.
+ * Devuelve { todos, nuevos, destacados, falto: true si uno de los dos no contestó }.
+ */
+export async function buscarLugares(lat, lon, pedir = fetch) {
+  const [wiki, mapa] = await Promise.allSettled([
+    traerJSON(urlDestacados(lat, lon), pedir).then(leerDestacados),
+    traerJSON(urlMapa(lat, lon), pedir).then(leerMapa),
+  ]);
+  if (wiki.status === 'rejected' && mapa.status === 'rejected') throw mapa.reason;
+  const nuevos = mezclarLugares(wiki.value ?? [], mapa.value ?? [], lat, lon);
+  const todos = unirLugares(await lugaresGuardados(), nuevos);
+  await guardarLugares(todos);
+  return { todos, nuevos: nuevos.length, destacados: nuevos.filter(l => l.destacado).length, falto: wiki.status === 'rejected' || mapa.status === 'rejected' };
+}
+
+export async function agregarLugarPropio(lugar) {
+  const todos = unirLugares(await lugaresGuardados(), [lugar]);
+  await guardarLugares(todos);
+  return todos;
+}
+export async function borrarLugar(id) {
+  const todos = (await lugaresGuardados()).filter(l => l.id !== id);
+  await guardarLugares(todos);
+  return todos;
 }

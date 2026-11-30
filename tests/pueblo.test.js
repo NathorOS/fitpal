@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   LADO, celdaDe, limitesDe, celdasDeTramo, celdasDeSalida, territorio, nivelDe, rango, tocaLugar, estadoLugares,
-  consultaLugares, leerLugares, unirLugares,
+  urlMapa, urlDestacados, leerMapa, leerDestacados, mezclarLugares, unirLugares, lugarPropio,
 } from '../www/js/pueblo.js';
 import { nuevaPartida, avanzar, pausar, elegirFantasma, sombraFantasma, distancia } from '../www/js/salida.js';
 
@@ -48,19 +48,63 @@ test('un lugar se desbloquea pasando cerca, no de lejos', () => {
   assert.deepEqual([a.visitas, a.nivel, b.visitas, b.nivel], [1, 1, 0, 0]);
 });
 
-test('la búsqueda de lugares manda la zona redondeada y limpia la respuesta', () => {
-  const q = consultaLugares(-34.6012345, -58.4098765);
-  assert.ok(q.includes('-34.601,-58.410'));
-  assert.ok(!q.includes('6012345'));
-  const lugares = leerLugares({ elements: [
-    { type: 'way', id: 1, tags: { name: 'Plaza Lejana', leisure: 'park' }, bounds: { minlat: LAT + 0.01, maxlat: LAT + 0.011, minlon: LON, maxlon: LON + 0.001 } },
-    { type: 'node', id: 2, tags: { name: 'Estación Cerca', railway: 'station' }, lat: LAT, lon: LON },
-    { type: 'node', id: 3, tags: { name: 'Estación Cerca', railway: 'station' }, lat: LAT, lon: LON },
-    { type: 'node', id: 4, tags: { leisure: 'park' }, lat: LAT, lon: LON },
-    { type: 'node', id: 5, tags: { name: 'Kiosco', shop: 'kiosk' }, lat: LAT, lon: LON },
-  ] }, LAT, LON);
-  assert.deepEqual(lugares.map(l => [l.nombre, l.tipo]), [['Estación Cerca', 'estacion'], ['Plaza Lejana', 'plaza']]);
-  assert.equal(unirLugares(lugares, lugares).length, 2);
+test('las búsquedas mandan solo la zona redondeada', () => {
+  for (const u of [urlMapa(-34.6012345, -58.4098765), urlDestacados(-34.6012345, -58.4098765)]) {
+    assert.ok(u.includes('-34.601') && u.includes('-58.410'), u);
+    assert.ok(!u.includes('6012345') && !u.includes('4098765'));
+  }
+});
+
+const pagina = (pageid, title, description, extra = {}) => ({ pageid, title, description, coordinates: [{ lat: LAT, lon: LON }], ...extra });
+const FOTO = 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Plaza.jpg/480px-Plaza.jpg';
+
+test('destacados: quedan los lugares visitables, con foto solo si es una foto de Wikimedia', () => {
+  const d = leerDestacados({ query: { pages: {
+    1: pagina(1, 'Plaza de Mayo', 'plaza en la ciudad', { thumbnail: { source: FOTO }, pageimage: 'Plaza.jpg' }),
+    2: pagina(2, 'Estación Inés Indart', 'estación ferroviaria en Argentina'),
+    3: pagina(3, 'Banco Galicia', 'banco argentino'),
+    4: pagina(4, 'Inés Indart', 'asentamiento humano en Argentina'),
+    5: pagina(5, 'Bombardeo de la plaza de Mayo', 'bombardeo en Buenos Aires'),
+    6: pagina(6, 'Cabildo (Buenos Aires)', 'edificio gubernamental colonial', { thumbnail: { source: FOTO }, pageimage: 'Cabildo_logo.png' }),
+    7: pagina(7, 'Museo trucho', 'museo', { thumbnail: { source: 'https://malo.example/x.jpg' }, pageimage: 'x.jpg' }),
+  } } });
+  assert.deepEqual(d.map(l => [l.nombre, l.tipo, Boolean(l.foto)]),
+    [['Plaza de Mayo', 'plaza', true], ['Estación Inés Indart', 'estacion', false], ['Cabildo', 'cultura', false], ['Museo trucho', 'cultura', false]]);
+  assert.ok(d.every(l => l.destacado));
+});
+
+const punto = (osm_id, name, osm_key, osm_value, extra = {}, lat = LAT, lon = LON) => ({ properties: { osm_type: 'W', osm_id, name, osm_key, osm_value, ...extra }, geometry: { coordinates: [lon, lat] } });
+
+test('mapa y destacados se juntan sin repetidos: el destacado toma el contorno de la plaza', () => {
+  const mapa = leerMapa({ features: [
+    punto(1, 'Plaza de Mayo', 'leisure', 'park', { extent: [LON - 0.002, LAT + 0.001, LON + 0.002, LAT - 0.001] }),
+    punto(2, 'Club del Barrio', 'leisure', 'sports_centre', {}, LAT + 0.01),
+    punto(3, '', 'leisure', 'park'), punto(4, 'Kiosco', 'shop', 'kiosk'),
+  ] });
+  assert.deepEqual(mapa.map(l => l.tipo), ['plaza', 'deporte']);
+  const dest = [{ id: 'wiki/1', nombre: 'Plaza de Mayo', tipo: 'plaza', destacado: true, minlat: LAT, maxlat: LAT, minlon: LON, maxlon: LON }];
+  const m = mezclarLugares(dest, mapa, LAT, LON);
+  assert.deepEqual(m.map(l => l.id), ['wiki/1', 'W/2']);
+  assert.ok(m[0].maxlon - m[0].minlon > 0.003);
+  assert.equal(unirLugares(m, m).length, 2);
+});
+
+test('los lugares que agregás se validan y no se pierden al sumar búsquedas', () => {
+  assert.equal(lugarPropio('  ', 'plaza', LAT, LON), null);
+  const mio = lugarPropio('La canchita', 'cualquiera', LAT, LON, 5);
+  assert.deepEqual([mio.id, mio.tipo, mio.mio], ['mio/5', 'plaza', true]);
+  const muchos = Array.from({ length: 600 }, (_, i) => ({ id: `W/${i}` }));
+  assert.ok(unirLugares([mio], muchos).some(l => l.id === 'mio/5'));
+});
+
+test('si un servicio falla se usa el otro, y si fallan los dos se avisa', async () => {
+  const { buscarLugares } = await import('../www/js/pueblo.js');
+  await assert.rejects(buscarLugares(LAT, LON, async () => ({ ok: false, status: 503 })), /503/);
+});
+
+test('un destacado ganado suma para los premios del cuarto', async () => {
+  const { premiosPueblo } = await import('../www/js/misiones.js');
+  assert.equal(premiosPueblo([{ id: 'pueblo-lugar-wiki/1' }, { id: 'pueblo-lugar-wiki/2' }]).length, 1);
 });
 
 test('la partida anota los casilleros y lo movido en pausa no cuenta', () => {

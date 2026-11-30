@@ -7,7 +7,7 @@ import { urlPersonaje, personajeActual } from './pj.js';
 import { archivoPersonaje } from '../personaje-estado.js';
 import { esfuerzoHTML, conectarEsfuerzo } from './esfuerzo.js';
 import { sincronizarMisiones } from '../misiones.js';
-import { territorio, limitesDe, nivelDe, lugaresGuardados, tocaLugar, rango } from '../pueblo.js';
+import { territorio, limitesDe, nivelDe, lugaresGuardados, tocaLugar, rango, esFotoWiki } from '../pueblo.js';
 import { pesoActual } from '../objetivo.js';
 import { factorActividad } from '../actividad.js';
 import { crearMapa, puntoEnRuta } from '../mapa.js';
@@ -79,7 +79,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
 
   // Tu personaje en el mapa (corriendo, quieto o festejando)
   const avatares = {};
-  let poseDibujada = '', festejaHasta = 0, misionesHechas = [], cosasGanadas = [];
+  let poseDibujada = '', festejaHasta = 0, misionesHechas = [], cosasGanadas = [], destacadosGanados = [];
   const pj = personajeActual();
   for (const pose of ['entrenando', 'contento', 'festejando']) {
     urlPersonaje(archivoPersonaje({ etapa: pj.etapa, pose, limpieza: pj.limpieza }), pj.equipo).then(u => { avatares[pose] = u; });
@@ -515,6 +515,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
       ${soloVer ? `<div class="arc__fila"><a class="arc__btn arc__btn--oro" href="#/salida">VOLVER</a><a class="arc__btn" href="#/compartir?salida=${fila.id}">COMPARTIR</a></div>`
         : guardadoId ? `<div class="arc__panel pila-chica"><p class="arc__neon" role="status">¡Partida guardada! Sumaste ${num(sumaHoy)} kcal a tu día.</p>
             ${misionesHechas.map(x => `<p class="arc__oro">¡Misión cumplida! ${esc(x.titulo)}</p>`).join('')}
+            ${destacadosGanados.slice(0, 4).map(x => `<p class="arc__premio">${esFotoWiki(x.foto) ? `<img class="arc__premio-foto" src="${esc(x.foto)}" alt="" width="56" height="56" referrerpolicy="no-referrer">` : ico('trofeo')}<span>Premio del pueblo: <b>${esc(x.nombre)}</b></span></p>`).join('')}
             ${cosasGanadas.map(x => `<p class="arc__premio"><img src="img/${x.carpeta}/${x.id}.webp" alt="" width="56" height="56"><span>Nuevo para tu cuarto: <b>${esc(x.nombre)}</b></span></p>`).join('')}
             ${esfuerzoHTML(guardadoId, est?.esfuerzo)}
             <a class="arc__btn" href="#/compartir?salida=${guardadoId}">Compartir esta salida</a>
@@ -629,6 +630,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
       const m = await sincronizarMisiones().catch(() => null);
       misionesHechas = m?.nuevas ?? [];
       cosasGanadas = m?.premios ?? [];
+      destacadosGanados = m?.ganados ?? [];
       lista = await salidas();
       return pintar();
     }
