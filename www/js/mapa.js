@@ -12,6 +12,13 @@ export function aPixel(lat, lon, z) {
   return [((lon + 180) / 360) * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n];
 }
 
+/** Píxeles del "mundo" en el zoom z → [lat, lon] (para arrastrar el mapa). */
+export function aLatLon(x, y, z) {
+  const n = TAM * 2 ** z;
+  const m = Math.PI * (1 - (2 * y) / n);
+  return [(Math.atan(Math.sinh(m)) * 180) / Math.PI, (x / n) * 360 - 180];
+}
+
 /** Zoom más grande en el que entra toda la ruta en un cuadro de ancho × alto (con margen). */
 export function zoomQueEntra(ruta, ancho, alto, { min = 3, max = 18, margen = 32 } = {}) {
   if (ruta.length < 2) return max;
@@ -30,7 +37,7 @@ export function zoomQueEntra(ruta, ancho, alto, { min = 3, max = 18, margen = 32
 export function crearMapa(el, { conBaldosas = true } = {}) {
   el.classList.add('mapa');
   el.innerHTML = `<div class="mapa__baldosas" aria-hidden="true"></div>
-    <svg class="mapa__capa" aria-hidden="true"><polyline class="mapa__estela"/><polyline class="mapa__ruta"/><g class="mapa__monedas"></g>
+    <svg class="mapa__capa" aria-hidden="true"><g class="mapa__celdas"></g><polyline class="mapa__sombra"/><polyline class="mapa__estela"/><polyline class="mapa__ruta"/><g class="mapa__monedas"></g><g class="mapa__lugares"></g>
       <g class="mapa__fantasma"></g><g class="mapa__yo"></g></svg>
     <a class="mapa__credito" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>`;
   const capaB = el.querySelector('.mapa__baldosas');
@@ -38,9 +45,13 @@ export function crearMapa(el, { conBaldosas = true } = {}) {
   const baldosas = new Map();
   let ultimo = null;
 
-  function mostrar({ ruta = [], centro = null, zoom = 17, monedas = [], fantasma = null, yo = true } = {}) {
+  /**
+   * celdas: [{ minlat, minlon, maxlat, maxlon, nivel }] (el pueblo) · lugares: [{ punto, abierto }]
+   * fantasma: { punto, dif } · sombra: recorrido del fantasma
+   */
+  function mostrar({ ruta = [], centro = null, zoom = 17, monedas = [], fantasma = null, yo = true, celdas = [], lugares = [], sombra = [] } = {}) {
     const ancho = el.clientWidth || 300, alto = el.clientHeight || 300;
-    ultimo = { ruta, centro, zoom, monedas, fantasma, yo };
+    ultimo = { ruta, centro, zoom, monedas, fantasma, yo, celdas, lugares, sombra };
     let z = zoom;
     let c = centro;
     if (!c) {
@@ -89,8 +100,34 @@ export function crearMapa(el, { conBaldosas = true } = {}) {
       const [x, y] = aLocal(p);
       return `<circle class="mapa__moneda" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`;
     }).join('');
-    svg.querySelector('.mapa__fantasma').innerHTML = fantasma
-      ? (([x, y]) => `<text class="mapa__fantasma-txt" x="${x.toFixed(1)}" y="${y.toFixed(1)}">👻</text>`)(aLocal(fantasma)) : '';
+    const f1 = v => v.toFixed(1);
+    svg.querySelector('.mapa__celdas').innerHTML = celdas.map(k => {
+      const [x0, y0] = aLocal([k.maxlat, k.minlon]), [x1, y1] = aLocal([k.minlat, k.maxlon]);
+      if (x1 < 0 || y1 < 0 || x0 > ancho || y0 > alto) return '';          // fuera de la vista
+      const g = Math.min(2, (x1 - x0) * 0.08);                              // separación entre casilleros
+      return `<rect class="mapa__celda mapa__celda--${k.nivel}" x="${f1(x0 + g / 2)}" y="${f1(y0 + g / 2)}" width="${f1(Math.max(1, x1 - x0 - g))}" height="${f1(Math.max(1, y1 - y0 - g))}" rx="3"/>`;
+    }).join('');
+    svg.querySelector('.mapa__lugares').innerHTML = lugares.map(l => {
+      const [x, y] = aLocal(l.punto);
+      if (x < -10 || y < -10 || x > ancho + 10 || y > alto + 10) return '';
+      return l.abierto
+        ? `<g class="mapa__lugar mapa__lugar--tuyo" transform="translate(${f1(x)} ${f1(y)})"><path d="M0 0V-18"/><path class="mapa__bandera" d="M1 -18L15 -13.5L1 -9Z"/><circle r="3.5"/></g>`
+        : `<circle class="mapa__lugar" cx="${f1(x)}" cy="${f1(y)}" r="5"/>`;
+    }).join('');
+    svg.querySelector('.mapa__sombra').setAttribute('points', sombra.map(p => aLocal(p).map(f1).join(',')).join(' '));
+    // La sombra del fantasma: si se fue de la pantalla, queda en el borde marcando para qué lado está
+    const cajaF = svg.querySelector('.mapa__fantasma');
+    if (!fantasma?.punto) cajaF.innerHTML = '';
+    else {
+      const [x, y] = aLocal(fantasma.punto);
+      const cx2 = Math.max(52, Math.min(ancho - 52, x)), cy2 = Math.max(84, Math.min(alto - 30, y));
+      const fuera = Math.abs(cx2 - x) > 1 || Math.abs(cy2 - y) > 1;
+      cajaF.innerHTML = `<g class="mapa__fantasma-marca${fuera ? ' mapa__fantasma-marca--fuera' : ''}" transform="translate(${f1(cx2)} ${f1(cy2)})">
+        <ellipse class="mapa__fantasma-piso" cx="0" cy="13" rx="10" ry="3.5"/>
+        <path class="mapa__fantasma-cuerpo" d="M-11 11V-3a11 11 0 0 1 22 0v14l-4-3-3.5 3-3.5-3-3.5 3-3.5-3Z"/>
+        <circle class="mapa__fantasma-ojo" cx="-4" cy="-3" r="2.4"/><circle class="mapa__fantasma-ojo" cx="4" cy="-3" r="2.4"/>
+        <text class="mapa__fantasma-dif" y="-20">${fantasma.dif ? `${Math.abs(fantasma.dif)} m ${fantasma.dif > 0 ? 'adelante' : 'atrás'}` : 'al lado'}</text></g>`;
+    }
     const fin = ruta.at(-1);
     svg.querySelector('.mapa__yo').innerHTML = yo && fin
       ? (([x, y]) => `<circle class="mapa__yo-halo" cx="${x}" cy="${y}" r="16"/><circle class="mapa__yo-punto" cx="${x}" cy="${y}" r="8"/>`)(aLocal(fin)) : '';
