@@ -5,7 +5,7 @@ import { calcularItem } from './registro.js';
 import { ACTIVIDADES, kcalActividad } from './actividad.js';
 
 // Comidas "armadas" que sirven de idea (combinaciones de la base).
-const IDEAS = [
+export const IDEAS = [
   { nombre: 'Pechuga a la plancha con ensalada', items: [['pechuga', 1], ['ensalada-mixta', 1]] },
   { nombre: 'Merluza al horno con puré', items: [['merluza', 1], ['pure', 1]] },
   { nombre: 'Tortilla de papas con ensalada', items: [['tortilla-papa', 1], ['ensalada-mixta', 1]] },

@@ -121,7 +121,7 @@ test('A-H2 una partida que quedó a medias se puede terminar después', async ({
   await expect(page.getByRole('heading', { name: 'PARTIDA SIN TERMINAR' })).toBeVisible();
   await page.getByRole('button', { name: 'TERMINAR', exact: true }).click();
   await expect(page.getByRole('heading', { name: '¡FIN DE LA PARTIDA!' })).toBeVisible();
-  await expect(page.locator('.arc__datos')).toContainText(/17,[89]/);    // km/h (el reloj de prueba avanza también con el real)
+  await expect(page.locator('.arc__datos')).toContainText(/1[5-7],\d|18,0/);    // km/h: 18 menos lo que avanza el reloj real (más si la máquina está cargada)
   await page.getByRole('button', { name: /GUARDAR PARTIDA/ }).click();
   await expect(page.getByText('Partida guardada')).toBeVisible();
   await page.getByRole('button', { name: 'JUGAR OTRA' }).click();

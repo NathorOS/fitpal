@@ -28,14 +28,39 @@ export function promedioDiasConDato(dias, porDia) {
   return { promedio: con.reduce((a, d) => a + porDia[d], 0) / con.length, dias: con.length };
 }
 
+export const COMODIN_CADA = 7;   // cada 7 días seguidos ganás un comodín
+export const COMODINES_MAX = 2;
+
+/**
+ * Racha con comodines: cada 7 días seguidos anotando ganás uno (hasta 2) y, si un día no anotás,
+ * se gasta solo y la racha sigue (ese día no suma). Hoy no corta: todavía podés anotar.
+ * Devuelve { racha, comodines, salvados: [fechas que salvó un comodín en la racha actual] }.
+ */
+export function rachaConComodines(fechasConComida, hoy = new Date()) {
+  const set = new Set(fechasConComida);
+  const hoyStr = fechaLocal(hoy);
+  const primero = [...set].filter(f => f <= hoyStr).sort()[0];
+  if (!primero) return { racha: 0, comodines: 0, salvados: [] };
+  let n = 0, comodines = 0, avance = 0, salvados = [];
+  const d = new Date(primero + 'T12:00');
+  for (let f = primero; f <= hoyStr; d.setDate(d.getDate() + 1), f = fechaLocal(d)) {
+    if (set.has(f)) {
+      n++; avance++;
+      if (avance >= COMODIN_CADA) { avance = 0; comodines = Math.min(COMODINES_MAX, comodines + 1); }
+    } else if (f === hoyStr) {
+      // hoy todavía puede anotar
+    } else if (n > 0 && comodines > 0) {
+      comodines--; salvados.push(f);
+    } else {
+      n = 0; avance = 0; salvados = [];
+    }
+  }
+  return { racha: n, comodines, salvados };
+}
+
 /** Días seguidos con al menos una comida, contando desde hoy (o desde ayer si hoy todavía no hay). */
 export function racha(fechasConComida, hoy = new Date()) {
-  const set = new Set(fechasConComida);
-  const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
-  if (!set.has(fechaLocal(d))) d.setDate(d.getDate() - 1);
-  let n = 0;
-  while (set.has(fechaLocal(d))) { n++; d.setDate(d.getDate() - 1); }
-  return n;
+  return rachaConComodines(fechasConComida, hoy).racha;
 }
 
 /**

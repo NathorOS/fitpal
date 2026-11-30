@@ -1,6 +1,6 @@
 // Cómo se ve el personaje: etapa (cuerpo), pose del día y limpieza. Funciones puras: reciben los datos ya
 // leídos. Las reglas están explicadas en docs/personaje/ENCARGO-PERSONAJE.md (§2 y §6).
-import { fechaLocal, ultimosDias, racha } from './estadisticas.js';
+import { fechaLocal, ultimosDias, racha, rachaConComodines } from './estadisticas.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const imc = (kg, cm) => (kg > 0 && cm > 0 ? kg / (cm / 100) ** 2 : null);
@@ -152,6 +152,7 @@ export const RACHAS = [3, 7, 14, 30];
 export const insigniaRacha = n => [...RACHAS].reverse().find(r => n >= r) ?? null;
 
 export const HITOS_KG = [1, 5, 10, 15, 20];
+export const PORCENTAJES = [5, 10, 15, 20, 25];
 
 /**
  * Logros que corresponden con los datos de hoy. Devuelve ids (los mismos nombres que las imágenes de insignias).
@@ -161,6 +162,9 @@ export function logrosQueCorresponden(d) {
   const ids = [];
   const bajado = d.pesoInicial && d.pesoTend ? d.pesoInicial - d.pesoTend : 0;
   for (const k of HITOS_KG) if (bajado >= k) ids.push(`hito-${k}kg`);
+  // Un festejo por cada kilo entero (los de HITOS_KG ya tienen insignia propia) y por cada 5 % de tu peso
+  for (let k = 1; k <= Math.min(80, Math.floor(bajado + 1e-9)); k++) if (!HITOS_KG.includes(k)) ids.push(`kilo-${k}`);
+  if (d.pesoInicial) for (const p of PORCENTAJES) if (bajado >= d.pesoInicial * p / 100) ids.push(`pct-${p}`);
   if (d.pesoMeta > 0) ids.push('hito-meta');                                     // se puso una meta
   if (d.pesoMeta && d.pesoTend && d.pesoInicial > d.pesoMeta && d.pesoTend <= d.pesoMeta) ids.push('hito-llegada');
   if (d.objetivo === 'mantener' && d.diasConComida >= 30) ids.push('hito-mantener');
@@ -205,6 +209,8 @@ export const cofreDisponible = ({ retosSemanalesHechos, esDomingo }) => esDoming
 export function rachaCortada(fechasConComida, hoy = new Date()) {
   const set = new Set(fechasConComida);
   const d = n => fechaLocal(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - n));
+  // Si un comodín salvó el día de ayer, la racha no se cortó
+  if (rachaConComodines(fechasConComida, hoy).salvados.includes(d(1))) return false;
   return !set.has(d(1)) && set.has(d(2));
 }
 

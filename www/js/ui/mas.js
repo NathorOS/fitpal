@@ -12,6 +12,12 @@ const GRUPOS = [
     { href: '#/perfil', icono: img('perfil'), nombre: 'Perfil', dato: 'Tu cuenta, ajustes y copia' },
     { href: '#/datos', icono: img('editar'), nombre: 'Mis datos y meta', dato: 'Peso meta, ritmo, actividad' },
   ]],
+  ['Motivación', [
+    { href: '#/cierre?volver=mas', icono: svg('calendario', 'amarillo'), nombre: 'Mis días sellados', dato: 'Cerrar el día y tu calendario' },
+    { href: '#/medidas', icono: svg('camara', 'violeta'), nombre: 'Medidas y fotos', dato: 'Cintura, cadera y antes/después' },
+    { href: '#/porque', icono: svg('corazon', 'rojo'), nombre: 'Mi porqué', dato: 'Por qué empezaste' },
+    { href: '#/antojo', icono: svg('reloj', 'verde'), nombre: 'Tengo antojo', dato: '10 minutos y opciones que entran' },
+  ]],
   ['Juego', [
     { href: '#/retos', icono: img('retos'), nombre: 'Retos', dato: 'Logros y desafíos' },
     { href: '#/album', icono: svg('estrella', 'amarillo'), nombre: 'Álbum', dato: 'Tus figuritas' },

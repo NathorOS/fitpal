@@ -3,6 +3,7 @@ import { datosSemana, diasDeSemana, resumenSemana, balance } from '../semana.js'
 import { imgAyudante } from './ayudante.js';
 import { confeti, contar } from './festejo.js';
 import { ico } from './iconos.js';
+import { dueloSemanal } from '../motivacion.js';
 
 const num = (n, d = 0) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: d });
 const dia = f => new Date(`${f}T12:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
@@ -16,6 +17,9 @@ export async function montar(contenedor, params = new URLSearchParams()) {
   const r = resumenSemana(d, diasDeSemana(new Date(), atras));
   const antes = resumenSemana(d, diasDeSemana(new Date(), atras + 1));
   const b = balance(r);
+  // Duelo contra tu yo de la semana pasada: en la semana actual, solo los días que ya pasaron
+  const estos = diasDeSemana(new Date(), atras).filter(f => f <= d.hoy);
+  const duelo = dueloSemanal(resumenSemana(d, estos), resumenSemana(d, diasDeSemana(new Date(), atras + 1).slice(0, estos.length)));
 
   /** Flecha de comparación. */
   const cambio = (k, dec = 0, unidad = '') => {
@@ -47,6 +51,13 @@ export async function montar(contenedor, params = new URLSearchParams()) {
       <ul class="objetivos">${b.lista.map(o => `<li class="${o.hecho ? 'hecho' : ''}">
         <span class="objetivos__marca" aria-hidden="true">${o.hecho ? ico('check') : ''}</span><span>${o.texto}</span>
         <b>${Math.min(o.valor, o.meta)}/${o.meta}<span class="visualmente-oculto">${o.hecho ? ' cumplido' : ''}</span></b></li>`).join('')}</ul>
+    </section>
+    <section class="arc__panel duelo" aria-labelledby="t-duelo">
+      <h2 id="t-duelo">VOS VS. ${atras === 0 ? 'LA SEMANA PASADA' : 'LA SEMANA ANTERIOR'}</h2>
+      <p class="duelo__marcador"><span>VOS <b>${duelo.ganados}</b></span>${ico('fantasma')}<span><b>${duelo.perdidos}</b> ANTES</span></p>
+      <ul class="duelo__lista">${duelo.lista.map(x => `<li class="duelo--${x.gana}"><span>${x.nombre}</span><b>${num(x.yo)}${x.unidad}</b><small>vs. ${num(x.antes)}${x.unidad}</small>
+        <span class="visualmente-oculto">${x.gana === 'yo' ? 'ganás vos' : x.gana === 'antes' ? 'gana la semana anterior' : 'empate'}</span></li>`).join('')}</ul>
+      <p class="arc__nota">${duelo.frase}${atras === 0 && estos.length < 7 ? ` Se comparan los mismos ${estos.length} ${estos.length === 1 ? 'día' : 'días'} de cada semana.` : ''}</p>
     </section>
     <dl class="semana-fin__fichas">
       ${ficha('corredor', 'KILÓMETROS', num(r.km, 2), cambio('km', 2, ' km'))}

@@ -7,6 +7,7 @@ import {
 import { sumar } from '../registro.js';
 import { balancesDeDias, caminoAMeta } from '../deficit.js';
 import { caminoHTML } from './camino.js';
+import { ico } from './iconos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n, d = 0) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: d });
@@ -79,6 +80,7 @@ export async function montar(c, params = new URLSearchParams()) {
         <a class="btn btn--secundario" href="#/semana">Resumen de la semana</a>
         <a class="btn btn--secundario" href="#/salud">Chequeo de salud</a>
       </div>
+      <a class="btn btn--secundario" href="#/medidas?volver=progreso">${ico('camara')} Medidas y fotos de progreso</a>
 
       <div class="fichas">
         <div class="ficha"><span class="ficha__num"><img class="ico" src="img/iconos/calorias.webp" alt=""> ${laRacha}</span><span class="ficha__txt">${laRacha === 1 ? 'día seguido' : 'días seguidos'} anotando</span></div>
