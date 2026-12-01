@@ -36,6 +36,8 @@ import { chequeosDia, selloDe, SELLOS, dueloSemanal, tocaPorque, leer, logroKilo
 import { selloHTML } from './cierre.js';
 import { porqueHTML } from './porque.js';
 import { MINIMO_KCAL } from '../calculos.js';
+import { esApp, actualizarWidget } from '../nativo.js';
+import { reprogramar, configAvisos } from './avisos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n, d = 0) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: d });
@@ -100,6 +102,16 @@ export async function montar(c, params = new URLSearchParams()) {
     aguaMl: agua, aguaMeta, minutos: minutosAct, pasos, metaPasos: perfil?.meta_pasos || 8000,
   }) : null;
   const verCierre = chequeos && (cierreHoy || hora >= 19);
+  // App de Android: el widget y los avisos se actualizan cada vez que abrís Inicio (sin frenar la pantalla)
+  const enApp = esHoy && esApp();
+  const avisosConf = enApp ? await configAvisos() : null;
+  if (enApp) {
+    actualizarWidget({ fecha: hoyStr, conMeta: Boolean(objetivo), quedan: Math.round(quedan), comido: total.kcal, agua, aguaMeta, racha: laRacha });
+    reprogramar().catch(() => {});
+  }
+  let avisosLuego = null;
+  try { avisosLuego = localStorage.getItem('nathorfit-avisos-luego'); } catch { /* nada */ }
+  const ofrecerAvisos = enApp && !avisosConf.activos && avisosLuego !== hoyStr;
   const cerrarAyer = esHoy && !cierreAyer && hora < 14 && todasComidas.some(x => x.fecha === ayerStr);
   let porqueVisto = null;
   try { porqueVisto = localStorage.getItem('nathorfit-porque-ok'); } catch { /* nada */ }
@@ -211,6 +223,12 @@ export async function montar(c, params = new URLSearchParams()) {
       </a>` : ''}
 
       ${motivoPorque ? porqueHTML(motivoPorque, porque.texto, fotoPorque) : ''}
+
+      ${ofrecerAvisos ? `<section class="tarjeta tarjeta--ajuste" aria-labelledby="t-avisos">
+        <h2 class="metrica__titulo" id="t-avisos">Activá los avisos</h2>
+        <p class="hoy__nota">Agua, comidas, pesarte y cerrar el día: te aviso aunque el teléfono esté bloqueado. Vos elegís cuáles y a qué hora.</p>
+        <div class="campos-2"><a class="btn" href="#/avisos">Elegir avisos</a><button class="btn btn--secundario" data-avisos-luego>Ahora no</button></div>
+      </section>` : ''}
 
       ${cerrarAyer ? `<a class="tarjeta cierre-t cierre-t--ayer" href="#/cierre?fecha=${ayerStr}">
         <span class="cierre-t__ico">${ico('calendario')}</span>
@@ -447,6 +465,10 @@ export async function montar(c, params = new URLSearchParams()) {
   const cuarto = c.querySelector('[data-fondo]');
   cuarto.src = cuarto.dataset.fondo;
   urlFondo(cuarto.dataset.fondo).then(u => { if (cuarto.isConnected) cuarto.src = u; });
+  c.querySelector('[data-avisos-luego]')?.addEventListener('click', e => {
+    try { localStorage.setItem('nathorfit-avisos-luego', hoyStr); } catch { /* nada */ }
+    e.currentTarget.closest('section').remove();
+  });
   c.querySelector('[data-porque-ok]')?.addEventListener('click', e => {
     try { localStorage.setItem('nathorfit-porque-ok', hoyStr); } catch { /* nada */ }
     e.currentTarget.closest('.porque-t').remove();

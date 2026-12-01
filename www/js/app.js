@@ -30,6 +30,7 @@ const vistas = {
   '/medidas':    () => import('./ui/medidas.js'),
   '/porque':     () => import('./ui/porque.js'),
   '/antojo':     () => import('./ui/antojo.js'),
+  '/avisos':     () => import('./ui/avisos.js'),
   '/datos':      () => import('./ui/datos.js'),
   '/onboarding': () => import('./ui/onboarding.js'),
   '/logro':      () => import('./ui/logro.js'),
@@ -38,7 +39,7 @@ const vistas = {
 const COMPLETAS = { '/onboarding': 'modo-onboarding', '/registrar': 'modo-registrar', '/peso': 'modo-registrar', '/actividad': 'modo-registrar',
   '/ayuno': 'modo-registrar', '/sesion': 'modo-registrar', '/ia': 'modo-registrar', '/codigo': 'modo-registrar', '/datos': 'modo-registrar', '/resultado': 'modo-resultado', '/racha': 'modo-resultado', '/logro': 'modo-resultado', '/salida': 'modo-arcade', '/pueblo': 'modo-arcade',
   '/salud': 'modo-registrar', '/semana': 'modo-arcade', '/album': 'modo-arcade', '/partido': 'modo-arcade', '/plan': 'modo-arcade', '/compartir': 'modo-arcade', '/creditos': 'modo-registrar',
-  '/cierre': 'modo-registrar', '/medidas': 'modo-registrar', '/porque': 'modo-registrar', '/antojo': 'modo-registrar' };
+  '/cierre': 'modo-registrar', '/medidas': 'modo-registrar', '/porque': 'modo-registrar', '/antojo': 'modo-registrar', '/avisos': 'modo-registrar' };
 
 const cont = document.getElementById('vista');
 const tabs = document.getElementById('tabs');

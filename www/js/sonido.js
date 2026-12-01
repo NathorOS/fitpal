@@ -1,5 +1,6 @@
 // Sonidos de 8 bits generados al vuelo (Web Audio, sin archivos) y la voz del teléfono.
 // El audio solo puede arrancar después de un toque: por eso activar() va en el botón de empezar.
+import { decirNativo, callarNativo } from './nativo.js';
 
 let ctx = null;
 
@@ -43,6 +44,8 @@ export function sonar(nombre) {
 
 /** Dice un texto con la voz del teléfono, en español (de Argentina si está). */
 export function decir(texto) {
+  // En la app de Android, la voz del teléfono suena también con la pantalla apagada
+  if (texto && decirNativo(texto)) return;
   const s = globalThis.speechSynthesis;
   if (!s || !texto) return;
   try {
@@ -55,4 +58,4 @@ export function decir(texto) {
   } catch { /* sin voz */ }
 }
 
-export function callar() { try { globalThis.speechSynthesis?.cancel(); } catch { /* nada */ } }
+export function callar() { if (callarNativo()) return; try { globalThis.speechSynthesis?.cancel(); } catch { /* nada */ } }

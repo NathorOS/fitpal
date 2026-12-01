@@ -14,6 +14,7 @@ import { imgAyudante } from './ayudante.js';
 import { verMovimiento } from './ver-movimiento.js';
 import { confeti } from './festejo.js';
 import { ico } from './iconos.js';
+import { esApp, mantenerViva, dejarGPS } from '../nativo.js';
 
 const min = s => `${Math.round(s / 60)} min`;
 const corto = s => (s % 60 ? `${s} s` : `${s / 60} min`);
@@ -39,6 +40,7 @@ export async function montar(contenedor) {
   let curso = await sesionEnCurso();
   let vista = !estado ? 'elegir' : curso ? 'sesion' : 'plan';
   let guardado = null, reloj = null, wake = null, ultimaFase = -1;
+  let viva = null;
 
   const tope = (titulo, volver = '#/entrenador') => `<header class="arc__top">
     <a class="arc__x" href="${volver}" aria-label="Cerrar">${ico('cruz')}</a><span class="arc__marca">${titulo}</span><span class="arc__creditos"></span></header>`;
@@ -101,6 +103,11 @@ export async function montar(contenedor) {
   }
 
   async function pantalla(prender) {
+    // En la app de Android, un aviso fijo mantiene viva la sesión para que la voz suene con la pantalla bloqueada
+    if (esApp()) {
+      if (prender && !viva) viva = mantenerViva('Sesión del plan en curso', 'Te aviso por voz cada cambio de parte.');
+      else if (!prender && viva) { dejarGPS(viva); viva = null; }
+    }
     try {
       if (prender && navigator.wakeLock && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen');
       else if (!prender) { await wake?.release?.(); wake = null; }

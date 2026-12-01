@@ -1,6 +1,7 @@
 // "Más": lo secundario, para que la barra de abajo quede con Inicio, Entrenador y Progreso.
 import { obtener } from '../db.js';
 import { ico } from './iconos.js';
+import { esApp } from '../nativo.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -11,6 +12,8 @@ const GRUPOS = [
   ['Lo tuyo', [
     { href: '#/perfil', icono: img('perfil'), nombre: 'Perfil', dato: 'Tu cuenta, ajustes y copia' },
     { href: '#/datos', icono: img('editar'), nombre: 'Mis datos y meta', dato: 'Peso meta, ritmo, actividad' },
+    { href: '#/avisos', icono: svg('alerta', 'amarillo'), nombre: 'Avisos', dato: 'Agua, comidas, pesarte, cerrar el día', soloApp: true },
+    { href: '#/avisos', icono: svg('celular', 'verde'), nombre: 'App de Android', dato: 'Avisos, GPS bloqueado, voz y widget', soloWeb: true },
   ]],
   ['Motivación', [
     { href: '#/cierre?volver=mas', icono: svg('calendario', 'amarillo'), nombre: 'Mis días sellados', dato: 'Cerrar el día y tu calendario' },
@@ -39,7 +42,7 @@ export async function montar(c) {
         <section aria-labelledby="mas-${g}">
           <h2 class="mas__grupo" id="mas-${g}">${esc(titulo)}</h2>
           <ul class="mas__lista">
-            ${items.map(i => `<li><a class="mas__item" href="${i.href}">
+            ${items.filter(i => (i.soloApp ? esApp() : i.soloWeb ? !esApp() : true)).map(i => `<li><a class="mas__item" href="${i.href}">
               <span class="mas__ico">${i.icono}</span>
               <span class="mas__txt"><b>${esc(i.href === '#/perfil' && perfil?.nombre ? perfil.nombre : i.nombre)}</b><small>${esc(i.dato)}</small></span>
               <span class="mas__flecha">${ico('flecha')}</span>
