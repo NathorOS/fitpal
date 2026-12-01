@@ -1,6 +1,6 @@
 // Perfil — plan actual, editar datos (Fase 8), clave propia de Gemini (Fase 6) y respaldo (Fase 8).
 import { obtener, borrarTodo, hoy as fechaHoy } from '../db.js';
-import { compartirRespaldo, restaurarArchivo, datosProtegidos, protegerDatos } from '../respaldo.js';
+import { compartirRespaldo, restaurarArchivo, datosProtegidos, protegerDatos, copiarRespaldo, restaurarTexto } from '../respaldo.js';
 import { pjHTML } from './pj.js';
 import { metaVigente, pesoActual } from '../objetivo.js';
 import { obtenerClave, guardarClave, borrarClave, probarClave, medirIA } from '../ia.js';
@@ -80,8 +80,19 @@ export async function montar(contenedor) {
           <p class="perfil__estado">${ultimo ? `Último respaldo: ${esc(new Date(ultimo + 'T12:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }))}` : 'Todavía no guardaste ningún respaldo.'}</p>
           <div class="campos-2">
             <button class="btn btn--secundario" data-a="exportar"><img class="ico ico--chico" src="img/iconos/respaldo-guardar.webp" alt=""> Guardar</button>
-            <label class="btn btn--secundario"><img class="ico ico--chico" src="img/iconos/respaldo-restaurar.webp" alt=""> Restaurar<input type="file" accept=".json,application/json" data-restaurar hidden></label>
+            <label class="btn btn--secundario"><img class="ico ico--chico" src="img/iconos/respaldo-restaurar.webp" alt=""> Restaurar<input type="file" accept=".txt,.json,text/plain,application/json" data-restaurar hidden></label>
           </div>
+          <details class="pasar">
+            <summary>Pasar mis datos a la app de Android (copiar y pegar)</summary>
+            <ol>
+              <li>Acá tocá <b>Copiar mis datos</b>.</li>
+              <li>Abrí la app de Android y, en la primera pantalla, tocá <b>Pegar mis datos</b> (o en Perfil → Tus datos).</li>
+            </ol>
+            <button class="btn btn--secundario" data-a="copiar">Copiar mis datos</button>
+            <label class="campo"><span class="campo__etiqueta">Pegar mis datos</span>
+              <textarea class="campo-texto campo-texto--area" data-pegado rows="3" placeholder="Mantené apretado acá y elegí Pegar"></textarea></label>
+            <button class="btn btn--secundario" data-a="pegar">Recuperar lo pegado</button>
+          </details>
           <p class="perfil__msg perfil__msg--resp" role="status"></p>
           <button class="btn btn--fantasma btn--peligro" data-a="borrar-todo">Borrar todos mis datos</button>
         </section>
@@ -154,7 +165,31 @@ export async function montar(contenedor) {
       } catch (err) {
         console.error(err);
         b.disabled = false;
-        msgResp('No se pudo guardar el respaldo. Probá de nuevo.');
+        msgResp(`No se pudo guardar el respaldo (${err.message || err.name}). Probá con «Copiar mis datos».`);
+      }
+      return;
+    }
+    if (b.dataset.a === 'copiar') {
+      try {
+        const n = await copiarRespaldo();
+        await pintar();
+        msgResp(`Listo: copiaste tus datos (${Math.round(n / 1024)} KB). Ahora abrí la app de Android y pegalos.`);
+      } catch (err) {
+        console.error(err);
+        msgResp('No se pudo copiar. Probá con el botón Guardar.');
+      }
+      return;
+    }
+    if (b.dataset.a === 'pegar') {
+      try {
+        msgResp('Restaurando…');
+        if (!(await restaurarTexto(c.querySelector('[data-pegado]').value))) { msgResp(''); return; }
+        try { sessionStorage.setItem('nathorfit-aviso', 'Datos recuperados.'); } catch { /* nada */ }
+        location.hash = '#/hoy';
+        location.reload();
+      } catch (err) {
+        console.error(err);
+        msgResp(err.message || 'No se pudo leer lo pegado.');
       }
       return;
     }

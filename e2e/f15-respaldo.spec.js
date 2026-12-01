@@ -17,7 +17,7 @@ test('R-H1 Hoy pide guardar una copia, se guarda y deja de pedirla', async ({ pa
   await sinViolaciones(page, 'hoy con aviso de copia');
   const descarga = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Guardar copia' }).click();
-  expect((await descarga).suggestedFilename()).toMatch(/^nathorfit-respaldo-\d{4}-\d\d-\d\d\.json$/);
+  expect((await descarga).suggestedFilename()).toMatch(/^nathorfit-respaldo-\d{4}-\d\d-\d\d\.txt$/);
   await expect(page.getByRole('heading', { name: 'Guardá una copia de tus datos' })).toHaveCount(0);
   expect(errores).toEqual([]);
 });

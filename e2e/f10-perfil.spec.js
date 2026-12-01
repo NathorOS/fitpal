@@ -39,7 +39,7 @@ test('P-H2 respaldo: guardar, borrar todo y restaurar deja los datos como estaba
   const descarga = page.waitForEvent('download');
   await page.getByRole('button', { name: /Guardar/ }).first().click();
   const archivo = await descarga;
-  expect(archivo.suggestedFilename()).toMatch(/^nathorfit-respaldo-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(archivo.suggestedFilename()).toMatch(/^nathorfit-respaldo-\d{4}-\d{2}-\d{2}\.txt$/);
   const ruta = await archivo.path();
   const json = JSON.parse(readFileSync(ruta, 'utf8'));
   expect(json.config.find(c => c.clave === 'gemini_clave')).toBeUndefined();   // la clave nunca sale

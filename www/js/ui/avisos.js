@@ -124,10 +124,11 @@ function montarNavegador(c, volver) {
       <section class="tarjeta" aria-labelledby="a-pasar">
         <h2 class="metrica__titulo" id="a-pasar">Cómo pasar tus datos</h2>
         <ol class="avisos__pasos">
-          <li>Acá, en <a class="enlace" href="#/perfil">Perfil</a> → Tus datos, tocá <b>Guardar</b> y mandátela a tu Drive, mail o WhatsApp.</li>
+          <li>Acá, en <a class="enlace" href="#/perfil">Perfil</a> → Tus datos, abrí «Pasar mis datos a la app de Android» y tocá <b>Copiar mis datos</b>.</li>
           <li>Descargá la APK e instalala. Android te va a pedir permiso para «instalar apps desconocidas» desde Chrome: es solo para esta vez.</li>
-          <li>Abrí la app y en la primera pantalla tocá <b>Tengo un respaldo: recuperar mis datos</b>.</li>
+          <li>Abrí la app, tocá <b>Pegar mis datos</b>, mantené apretado el cuadro, elegí <b>Pegar</b> y tocá <b>Recuperar mis datos</b>.</li>
         </ol>
+        <p class="ayuda">Si preferís un archivo: en Perfil tocá <b>Guardar</b> y en la app elegí «Tengo un respaldo».</p>
         <p class="ayuda">Las fotos de progreso y de «mi porqué» no van en la copia (por privacidad): en la app las volvés a sacar.</p>
       </section>
     </section>`;

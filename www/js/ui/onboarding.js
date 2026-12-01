@@ -11,7 +11,7 @@ import { montarRuedaEntera, montarRuedasDecimal } from './rueda.js';
 import { htmlBarraImc } from './imc.js';
 import { logoHTML } from '../marca.js';
 import { EQUIPOS, EQUIPOS_AZAR } from '../personaje.js';
-import { restaurarArchivo } from '../respaldo.js';
+import { restaurarArchivo, restaurarTexto } from '../respaldo.js';
 import { ico } from './iconos.js';
 
 const CLAVE_BORRADOR = 'nathorfit-onboarding';
@@ -226,6 +226,18 @@ export async function montar(c) {
         err.textContent = ex.message || 'No se pudo leer el respaldo.';
       }
     });
+    raiz.querySelector('[data-accion="pegar"]')?.addEventListener('click', async () => {
+      const err = raiz.querySelector('[data-error-resp]');
+      try {
+        if (!(await restaurarTexto(raiz.querySelector('[data-pegado]').value, { reemplaza: false }))) return;
+        try { sessionStorage.removeItem(CLAVE_BORRADOR); sessionStorage.setItem('nathorfit-aviso', '¡Datos recuperados!'); } catch { /* nada */ }
+        location.hash = '#/hoy';
+        location.reload();
+      } catch (ex) {
+        console.error(ex);
+        err.textContent = ex.message || 'No se pudo leer lo pegado.';
+      }
+    });
     raiz.querySelector('[data-accion="atras"]')?.addEventListener('click', () => ir(i - 1));
     raiz.querySelectorAll('.opcion').forEach(op => op.addEventListener('click', () => {
       d[paso.campo] = paso.numerico ? Number(op.dataset.valor) : op.dataset.valor;
@@ -348,7 +360,13 @@ function htmlBienvenida() {
     </div>
     <div class="ob__pie">
       <button class="btn" data-accion="seguir">Empezamos</button>
-      <label class="btn btn--secundario" style="margin-top:8px">Tengo un respaldo: recuperar mis datos<input type="file" accept=".json,application/json" data-restaurar hidden></label>
+      <label class="btn btn--secundario" style="margin-top:8px">Tengo un respaldo: recuperar mis datos<input type="file" accept=".txt,.json,text/plain,application/json" data-restaurar hidden></label>
+      <details class="pasar">
+        <summary>Pegar mis datos (copiados desde Chrome)</summary>
+        <label class="campo"><span class="campo__etiqueta">Pegar mis datos</span>
+          <textarea class="campo-texto campo-texto--area" data-pegado rows="3" placeholder="Mantené apretado acá y elegí Pegar"></textarea></label>
+        <button class="btn" data-accion="pegar">Recuperar mis datos</button>
+      </details>
       <p class="error" role="alert" data-error-resp></p>
       <p class="ayuda" style="text-align:center">Nathor Fit te orienta, pero no reemplaza a tu médico ni a tu nutricionista.</p>
     </div>`;

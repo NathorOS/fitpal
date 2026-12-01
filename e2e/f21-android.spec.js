@@ -31,7 +31,7 @@ test('N-W1 en el navegador, Más ofrece la app de Android con los pasos para pas
   await page.getByRole('link', { name: /App de Android/ }).click();
   await expect(page.getByRole('heading', { name: 'App de Android' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Descargar la app/ })).toHaveAttribute('href', /releases\/latest\/download\/nathorfit\.apk$/);
-  await expect(page.getByText(/recuperar mis datos/)).toBeVisible();
+  await expect(page.getByText(/Copiar mis datos/)).toBeVisible();
   await sinViolaciones(page, 'app de android');
   expect(errores).toEqual([]);
 });
@@ -72,4 +72,35 @@ test('N-A2 en la app, la voz usa la del teléfono', async ({ page }) => {
   await page.evaluate(async () => (await import('/js/sonido.js')).decir('Parte dos: trotá suave'));
   const voz = await page.evaluate(() => window.__nativo.find(x => x.plugin === 'TextToSpeech')?.args);
   expect(voz).toMatchObject({ text: 'Parte dos: trotá suave', lang: 'es-AR' });
+});
+
+test('N-P1 pasar los datos copiando en Chrome y pegando en la app nueva', async ({ browser }) => {
+  const viejo = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+  const a = await viejo.newPage();
+  await conPerfil(a);
+  await a.evaluate(async () => {
+    const { guardarComida } = await import('/js/registro.js');
+    const { hoy } = await import('/js/db.js');
+    await guardarComida({ fecha: hoy(), hora: '13:00', momento: 'almuerzo', items: [{ nombre: 'Milanesa', emoji: '🥩', unidad: 'g', kcal: 450, prot: 30, carb: 20, grasa: 25, fibra: 1, g: 150 }] });
+  });
+  await a.goto('/index.html#/perfil');
+  await a.getByText('Pasar mis datos a la app de Android').click();
+  await a.getByRole('button', { name: 'Copiar mis datos' }).click();
+  await expect(a.getByText(/Listo: copiaste tus datos/)).toBeVisible();
+  const copiado = await a.evaluate(() => navigator.clipboard.readText());
+  expect(JSON.parse(copiado)._app).toBe('nathorfit');
+  await viejo.close();
+
+  const nuevo = await browser.newContext();
+  const b = await nuevo.newPage();
+  const errores = vigilar(b);
+  b.on('dialog', d => d.accept());
+  await b.goto('/index.html#/onboarding');
+  await b.getByText('Pegar mis datos (copiados desde Chrome)').click();
+  await b.getByLabel('Pegar mis datos').fill(copiado);
+  await b.getByRole('button', { name: 'Recuperar mis datos' }).click();
+  await expect(b.getByRole('heading', { name: /Calorías de hoy/ })).toBeVisible();
+  await expect(b.locator('.tanque__dato b')).toHaveText('450');
+  expect(errores).toEqual([]);
+  await nuevo.close();
 });
