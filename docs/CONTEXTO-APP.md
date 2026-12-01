@@ -202,6 +202,16 @@ Si el ritmo supera el 1 % del peso por semana, avisa que comas la meta completa.
 - **Duelo semanal**: tu semana hasta hoy contra los mismos días de la anterior (Hoy y Mi semana).
 - Las claves `foto_*` son privadas como la clave de la IA: no salen en la copia y se conservan al restaurar (`esPrivada` en `db.js`).
 
+**App de Android** (`android-app/`, Capacitor 6): abre `https://nathoros.github.io/fitpal/` (`server.url`), así que los
+cambios de `www/` llegan solos. Lo nativo: avisos locales (`@capacitor/local-notifications`), GPS con la pantalla bloqueada
+(`@capacitor-community/background-geolocation`, servicio en primer plano; también mantiene viva la sesión del plan), voz
+(`@capacitor-community/text-to-speech`) y el widget (`NathorWidget.java` + puente `WidgetPlugin.java`). La web lo usa por
+`js/nativo.js`, que no hace nada en el navegador. Avisos: config `avisos`, ids 1000–1999, se reprograman al abrir Inicio
+(`ui/avisos.js` → `reprogramar()`). `.github/workflows/apk.yml` arma la APK en cada PR que toque `android-app/` y, en `main`,
+la firma y la publica en Releases (`releases/latest/download/nathorfit.apk`). La clave de firma (PKCS12, alias `nathorfit`)
+está en los secretos `NATHOR_KEYSTORE_BASE64`, `NATHOR_KEYSTORE_PASSWORD` y `NATHOR_KEY_ALIAS`; nunca va en el repo.
+Solo hace falta una APK nueva al cambiar algo de `android-app/`; se instala encima si está firmada con la misma clave.
+
 **Compartir** (`compartir.js`, `ui/compartir.js`, `#/compartir`): imagen 1080×1350 con kilómetros, tiempo,
 cuadras y el recorrido sobre las calles (baldosas de OpenStreetMap con crédito). Por defecto no dibuja nada a
 menos de 200 m de cada salida y llegada; se puede destildar. Se comparte con el teléfono o se descarga.
