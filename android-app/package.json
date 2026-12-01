@@ -1,0 +1,16 @@
+{
+  "name": "nathorfit-android",
+  "private": true,
+  "description": "Envoltorio Android de Nathor Fit: abre la web publicada y suma avisos, GPS con la pantalla bloqueada, voz y widget.",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor-community/background-geolocation": "^1.2.26",
+    "@capacitor-community/text-to-speech": "^4.1.1",
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/cli": "^6.2.1",
+    "@capacitor/core": "^6.2.1",
+    "@capacitor/local-notifications": "^6.1.3"
+  }
+}

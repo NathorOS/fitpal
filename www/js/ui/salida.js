@@ -18,6 +18,7 @@ import {
   ajustes, guardarAjustes,
 } from '../salida.js';
 import { ico, icoActividad, icoSesion } from './iconos.js';
+import { esApp, vigilarGPS, dejarGPS } from '../nativo.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n, d = 0) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: d, minimumFractionDigits: d });
@@ -87,7 +88,8 @@ export async function montar(contenedor, params = new URLSearchParams()) {
   const festejar = () => { festejaHasta = Date.now() + 2600; };
 
   function limpiar() {
-    if (watchId != null) navigator.geolocation?.clearWatch(watchId);
+    if (watchId?.nativo) dejarGPS(watchId.nativo);
+    else if (watchId != null) navigator.geolocation?.clearWatch(watchId);
     watchId = null;
     clearInterval(reloj); reloj = null;
     wake?.release?.().catch(() => {}); wake = null;
@@ -371,7 +373,7 @@ export async function montar(contenedor, params = new URLSearchParams()) {
     if (!vivo()) return;
     if (err.code === 1) {                  // sin permiso
       parar();
-      error = 'Sin permiso de ubicación no puedo medir. Activalo en los permisos del navegador para esta app y probá de nuevo.';
+      error = esApp() ? 'Sin permiso de ubicación no puedo medir. Activá la ubicación para Nathor Fit en los ajustes del teléfono y probá de nuevo.' : 'Sin permiso de ubicación no puedo medir. Activalo en los permisos del navegador para esta app y probá de nuevo.';
       if (est && est.metros > 0) { terminar(); return; }
       est = null; vista = 'lobby'; pintar();
       return;
@@ -382,6 +384,8 @@ export async function montar(contenedor, params = new URLSearchParams()) {
 
   function empezarGPS() {
     if (watchId != null) return true;
+    // En la app de Android el GPS sigue con la pantalla bloqueada (con un aviso fijo de "Salida en curso")
+    if (esApp()) { watchId = { nativo: vigilarGPS(alPunto, alFallarGPS) }; return true; }
     if (!navigator.geolocation) { error = 'Este navegador no tiene GPS. Probá desde el teléfono.'; return false; }
     watchId = navigator.geolocation.watchPosition(alPunto, alFallarGPS, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
     return true;
@@ -398,7 +402,8 @@ export async function montar(contenedor, params = new URLSearchParams()) {
   }
 
   function parar() {
-    if (watchId != null) navigator.geolocation?.clearWatch(watchId);
+    if (watchId?.nativo) dejarGPS(watchId.nativo);
+    else if (watchId != null) navigator.geolocation?.clearWatch(watchId);
     watchId = null;
     clearInterval(reloj); reloj = null;
     wake?.release?.().catch(() => {}); wake = null;

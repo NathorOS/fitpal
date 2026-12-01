@@ -1,5 +1,9 @@
 node_modules/
-android/
+/android/
+# Claves de firma de la APK: viven como secretos en GitHub, nunca en el repo
+*.p12
+*.jks
+*.keystore
 .env
 
 # Capturas de BitePal: solo referencia, nunca al repo público

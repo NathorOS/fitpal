@@ -405,3 +405,20 @@ span.logro__insignia { display: grid; place-items: center; width: auto; height: 
 @media (prefers-reduced-motion: reduce) {
   .sello { transform: none; }
 }
+
+/* ---------- Avisos y app de Android ---------- */
+.avisos__lista { list-style: none; margin: var(--s-3) 0; padding: 0; display: grid; gap: var(--s-3); }
+.aviso { display: grid; gap: 4px; padding: var(--s-3); border-radius: 16px; border: 2px solid var(--border); background: var(--surface); }
+.aviso small { color: var(--text-muted); font-weight: 600; font-size: var(--fs-xs); line-height: 1.35; }
+.aviso__si, .aviso__maestro { display: flex; align-items: center; gap: var(--s-2); min-height: var(--tap-min); cursor: pointer; }
+.aviso__si input, .aviso__maestro input { width: 24px; height: 24px; accent-color: var(--accent-text); flex: none; }
+.aviso__maestro { font-size: var(--fs-lg); }
+.aviso__horas { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: 4px; }
+.aviso__hora { width: auto; min-height: 44px; padding: 0 var(--s-3); }
+.aviso__dias { display: flex; gap: 4px; flex-wrap: wrap; }
+.aviso__dia { position: relative; display: grid; place-items: center; width: 40px; height: 44px; cursor: pointer; }
+.aviso__dia input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.aviso__dia span[aria-hidden] { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--linea); font-weight: 800; background: #FFFFFF; }
+.aviso__dia input:checked + span { background: var(--amarillo); }
+.aviso__dia input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.avisos__ventajas, .avisos__pasos { margin: var(--s-3) 0; padding-left: 1.3em; display: grid; gap: var(--s-2); font-size: var(--fs-sm); line-height: var(--lh-sm); }

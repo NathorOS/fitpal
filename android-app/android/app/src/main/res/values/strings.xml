@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Nathor Fit</string>
+    <string name="title_activity_main">Nathor Fit</string>
+    <string name="package_name">io.github.nathoros.fitpal</string>
+    <string name="custom_url_scheme">io.github.nathoros.fitpal</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">Salida en curso</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_stat_nathor</string>
+    <string name="capacitor_background_geolocation_notification_color">#0F8F6A</string>
+    <string name="widget_descripcion">Calorías que te quedan, agua y racha de hoy</string>
+</resources>

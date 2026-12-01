@@ -1,0 +1,21 @@
+{
+  "appId": "io.github.nathoros.fitpal",
+  "appName": "Nathor Fit",
+  "webDir": "www",
+  "server": {
+    "url": "https://nathoros.github.io/fitpal/",
+    "androidScheme": "https",
+    "errorPath": "index.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "useLegacyBridge": true
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_nathor",
+      "iconColor": "#0F8F6A"
+    }
+  }
+}
