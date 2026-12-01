@@ -35,16 +35,19 @@ export async function datosProtegidos() {
 
 /**
  * Arma el respaldo y lo comparte (en el celular: Drive, WhatsApp, mail…) o lo descarga.
+ * Va como .txt: Android no deja compartir archivos .json desde Chrome. Adentro es el mismo JSON.
  * Devuelve el nombre del archivo, o null si la persona canceló.
  */
 export async function compartirRespaldo() {
   const json = await exportarTodo();
-  const nombre = `nathorfit-respaldo-${fechaHoy()}.json`;
-  const archivo = new File([json], nombre, { type: 'application/json' });
+  const nombre = `nathorfit-respaldo-${fechaHoy()}.txt`;
+  const archivo = new File([json], nombre, { type: 'text/plain' });
+  let compartido = false;
   if (navigator.canShare?.({ files: [archivo] }) && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ files: [archivo], title: 'Respaldo de Nathor Fit' }); }
-    catch (err) { if (err.name === 'AbortError') return null; throw err; }
-  } else {
+    try { await navigator.share({ files: [archivo], title: 'Respaldo de Nathor Fit' }); compartido = true; }
+    catch (err) { if (err.name === 'AbortError') return null; /* si falla, se descarga */ }
+  }
+  if (!compartido) {
     const url = URL.createObjectURL(archivo);
     const a = Object.assign(document.createElement('a'), { href: url, download: nombre });
     document.body.append(a); a.click(); a.remove();
@@ -52,6 +55,21 @@ export async function compartirRespaldo() {
   }
   await guardar('config', { clave: 'ultimo_respaldo', valor: fechaHoy() });
   return nombre;
+}
+
+/** Copia el respaldo entero al portapapeles (para pegarlo en la app de Android, en el mismo teléfono). */
+export async function copiarRespaldo() {
+  const json = await exportarTodo();
+  await navigator.clipboard.writeText(json);
+  await guardar('config', { clave: 'ultimo_respaldo', valor: fechaHoy() });
+  return json.length;
+}
+
+/** Restaura desde un texto pegado. Devuelve true si restauró. */
+export async function restaurarTexto(texto, opciones) {
+  const limpio = String(texto ?? '').trim();
+  if (!limpio) throw new Error('No pegaste nada. Volvé a Chrome, tocá «Copiar» y pegalo acá.');
+  return restaurarArchivo({ text: async () => limpio }, opciones);
 }
 
 /** Lee un archivo de respaldo, pide confirmación y lo restaura. Devuelve true si restauró. */
